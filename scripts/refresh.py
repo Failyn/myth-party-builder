@@ -167,7 +167,7 @@ def item_key(it):
     return "%s:%s:%s" % (it.get("id"), it.get("enchantLevel"), it.get("exceedLevel"))
 
 
-def read_gear(cid, prev_gear):
+def read_gear(cid, prev_gear, force=False):
     """Worn equipment for one character. Item details (stats, manastones, godstone) are fetched only for
     items that changed since last time, or for everything once a day. Returns (doc, details fetched)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -182,7 +182,7 @@ def read_gear(cid, prev_gear):
     prev_items = {x["slot"]: x for x in (prev_gear or {}).get("items", [])}
     now = time.time()
     last = float((prev_gear or {}).get("detAt") or 0)
-    full = now - last > FULL_REFRESH_H * 3600 or last < DETAIL_SINCE
+    full = force or now - last > FULL_REFRESH_H * 3600 or last < DETAIL_SINCE
     def detail(it):
         old = prev_items.get(it["slotPosName"])
         if not full and old and old.get("key") == item_key(it) and old.get("d"):
@@ -311,7 +311,10 @@ def main():
                 grown.add(e["id"])
             rows.append({"coll": "chars", "id": e["id"], "data": doc, "updated_at": now})
             try:
-                g, nd = read_gear(doc["cid"], stored_gear.get(e["id"]))
+                # a soul sync changes an item's lines without changing its key, so re-read every item when combat power jumps
+                old_cp = int((previous.get(e["id"]) or {}).get("cp") or 0)
+                jump = old_cp > 0 and abs(int(doc.get("cp") or 0) - old_cp) > old_cp * 0.01
+                g, nd = read_gear(doc["cid"], stored_gear.get(e["id"]), force=jump)
                 for gid, gd in gear_docs(e["id"], doc["name"], g, now).items():
                     old = gear_raw.get(gid)
                     same = old is not None and json.dumps({k: v for k, v in old.items() if k != "at"}, sort_keys=True) == json.dumps({k: v for k, v in gd.items() if k != "at"}, sort_keys=True)
