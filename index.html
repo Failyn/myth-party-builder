@@ -328,6 +328,7 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dvsum{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:.7rem;margin-bottom:8px;color:var(--muted)}
 .dvsum .u{color:#ff7a7a}.dvsum .p{color:#5fe08a}
 .dvch td{padding:2px 4px}
+.dvsp{border-color:color-mix(in srgb,#e6b04a 35%,var(--line));background:rgba(230,176,74,.04)}
 .mine .sheet-h{margin-bottom:12px}
 .mtable td{vertical-align:middle}
 .mtable .einput.min{width:64px}.mtable .einput.coin{width:72px}.mtable .einput.mnote{width:110px}
@@ -1679,6 +1680,46 @@ function dvPlanBlock(r, boards, icons, cls, rid){
   h += '<div class="dvinfo">Red rings = unspec, green rings = pick (some green tiles are only the path to a better tile). Passives are weighed by how often alts of the class take them; Defiance is kept at 12. Follow the numbers on each board: red ones from the outside in, then green ones from the inside out, so the board stays connected to the middle after every click. Same points as now.</div></div>';
   return h;
 }
+/* ---- manual skill levels (bought with skill points, 1-10): level 2-4 cost 1 point each, 5-7 cost 2, 8-10 cost 4 (Aleks, 26 Nov) ----
+   manual = total - open board tiles - skill rolls on gear and cards, kept within 1..10 (gear details can lag a few hours after a soul sync) */
+function spCost(lv){ return lv <= 1 ? 0 : lv <= 4 ? 1 : lv <= 7 ? 2 : 4; }
+function spSave(m, n){ var t = 0; for (var l = m; l > m - n; l--) t += spCost(l); return t; }
+function dvManual(g, fromB){
+  var gear = {}; (g.items || []).forEach(function(it){ ((it.d && it.d.subSkills) || []).forEach(function(k){ gear[k.name] = (gear[k.name] || 0) + (+k.level || 0); }); });
+  var out = {};
+  (g.skills || []).forEach(function(k){ if (k[3] !== "Active" && k[3] !== "Passive") return;
+    var bd = (fromB[k[0]] || [0])[0], raw = (+k[2] || 0) - bd - (gear[k[0]] || 0);
+    out[k[0]] = {manual: Math.max(1, Math.min(10, raw)), odd: raw < 1 || raw > 10, gear: gear[k[0]] || 0, board: bd}; });
+  return out;
+}
+/* after the board plan: actives left above a breakpoint can drop manual levels; the points saved can go to passives below 10 */
+function dvSkillPoints(g, fromB, plan, cls){
+  var man = dvManual(g, fromB), sug = {}, ps = dvPassShare(cls), lower = [], raise = [], saved = 0;
+  if (plan) plan.changes.forEach(function(x){ sug[x.s] = x.to; });
+  (g.skills || []).forEach(function(k){
+    var m = man[k[0]]; if (!m) return;
+    var lv = sug[k[0]] != null ? sug[k[0]] : (+k[2] || 0), eq = k[4] !== 0, target = null;
+    if (k[3] === "Active"){
+      if (k[0] === "Defiance" && !eq) target = lv >= 12 ? 12 : lv;        /* CC break: 12 is enough */
+      else if (!eq) target = lv - (m.manual - 1);                           /* not on the bar: nothing above 1 helps */
+      else if (lv <= 20){ target = 0; DV_BP.forEach(function(x){ if (lv >= x) target = x; }); if (!target) target = lv; }
+      if (target != null && lv > target){ var n = Math.min(lv - target, m.manual - 1);
+        if (n > 0){ var sv = spSave(m.manual, n); saved += sv; lower.push({s: k[0], from: m.manual, to: m.manual - n, lv: lv, nl: lv - n, save: sv, off: !eq}); } }
+    } else if (m.manual < 10){
+      var sh = ps[k[0]]; if (sh == null || sh >= 0.4){ var cost = 0; for (var l = m.manual + 1; l <= 10; l++) cost += spCost(l); raise.push({s: k[0], from: m.manual, cost: cost, share: sh}); }
+    }
+  });
+  raise.sort(function(a, b){ return (b.share || 0) - (a.share || 0); });
+  return {man: man, lower: lower, raise: raise, saved: saved};
+}
+function dvSpBlock(sp, icons){
+  if (!sp.lower.length) return '';
+  var ic = function(s){ return icons[s] ? '<img alt="" src="' + esc(icons[s]) + '">' : ''; };
+  var h = '<div class="dvplan dvsp"><h4><span>Skill points (manual levels)</span><span>saves ' + sp.saved + '</span></h4><table class="dvtbl dvch"><tbody>'
+    + sp.lower.map(function(x){ return '<tr><td><span class="si">' + ic(x.s) + esc(x.s) + '</span></td><td class="n">manual ' + x.from + ' → <b>' + x.to + '</b></td><td><span class="bp ok">' + (x.off ? 'off bar' : x.lv + ' → ' + x.nl) + ' · ' + x.save + ' pts</span></td></tr>'; }).join("") + '</tbody></table>';
+  if (sp.raise.length) h += '<div class="dvinfo" style="margin-top:6px">Put them into passives below 10: ' + sp.raise.slice(0, 4).map(function(x){ return esc(x.s) + ' (manual ' + x.from + (x.share != null && x.share >= 0.75 ? ', core' : '') + ')'; }).join(", ") + '.</div>';
+  return h + '<div class="dvinfo">Levels 8–10 cost 4 skill points each: above a breakpoint they add nothing. Counted after the board changes above.</div></div>';
+}
 function dvView(c, g){
   var boards = (g.boards || []).slice(0, 4);
   if (!boards.length) return '<div class="empty-state">No Daevanion boards saved for ' + esc(c.name) + ' yet. They are added by the hourly update.</div>';
@@ -1691,9 +1732,11 @@ function dvView(c, g){
     var mu = 0, mp = 0; if (plan) for (var q in plan.mark[i]){ if (plan.mark[i][q] === "u") mu++; else mp++; }
     html += '<button type="button" class="dvtab' + (i === dvBoard ? ' on' : '') + '" data-dvb="' + i + '"><div><b>' + esc(b.n || ("Board " + (i + 1))) + '</b><small>' + s.pts + ' pts · ' + s.open + '/' + s.total + ' tiles' + (mu + mp ? ' · <span style="color:#ff7a7a">−' + mu + '</span> <span style="color:#5fe08a">+' + mp + '</span>' : '') + '</small></div></button>'; });
   html += '</div>';
+  var fromB0 = {}; boards.forEach(function(bb){ (bb.t || []).forEach(function(n){ if (n[3] !== "k") return; var nm = (dvParse(n[5])[0] || [""])[0]; fromB0[nm] = fromB0[nm] || [0, 0]; fromB0[nm][1]++; if (n[4]) fromB0[nm][0]++; }); });
+  var sp = dvSkillPoints(g, fromB0, plan, c.cls);
   var b = boards[dvBoard], st = dvPts(b), sk = [];
   (b.t || []).forEach(function(n){ if (n[3] === "k" && n[4]) sk.push(n); });
-  html += '<div class="dvmain"><div><div class="dvboard">' + dvSvg(b, icons, plan && dvShowPlan ? plan.mark[dvBoard] : null, plan && plan.step[dvBoard]) + '</div><div class="dvinfo" id="dvinfo">Hover a tile to see what it gives.</div></div><div class="dvside">' + dvPlanBlock(plan, boards, icons, c.cls, c._id || c.name)
+  html += '<div class="dvmain"><div><div class="dvboard">' + dvSvg(b, icons, plan && dvShowPlan ? plan.mark[dvBoard] : null, plan && plan.step[dvBoard]) + '</div><div class="dvinfo" id="dvinfo">Hover a tile to see what it gives.</div></div><div class="dvside">' + dvPlanBlock(plan, boards, icons, c.cls, c._id || c.name) + dvSpBlock(sp, icons)
     + '<div class="blk"><h4><span>' + esc(b.n || "") + '</span><span>' + st.pts + ' pts</span></h4><div class="dvinfo" style="margin:0">' + st.open + ' of ' + st.total + ' tiles open · all four boards ' + all + ' pts' + (c.dvMax && c.dvMax > all ? ' · <span style="color:#e6b04a">' + (c.dvMax - all) + ' unassigned</span>' : '') + '</div></div>'
     + '<div class="blk"><h4><span>Skill tiles on this board</span><span>' + sk.length + '</span></h4><div class="dvsk">' + (sk.length ? sk.map(function(n){ var nm = (dvParse(n[5])[0] || [n[5]])[0]; return '<span>' + (icons[nm] ? '<img alt="" src="' + esc(icons[nm]) + '">' : '') + esc(nm) + '</span>'; }).join("") : '<span>none</span>') + '</div></div>'
     + '<div class="blk"><h4><span>Stats on this board</span></h4>' + dvStats(b.t || []) + '</div></div></div>';
@@ -1704,7 +1747,7 @@ function dvView(c, g){
   (g.skills || []).forEach(function(k){ if ((k[3] === "Active" || k[3] === "Passive") && names.indexOf(k[0]) < 0) names.push(k[0]); });
   var rows = names.map(function(nm){ var k = skill[nm] || [nm, "", 0, "", 1]; return {nm: nm, ic: k[1], lv: +k[2] || 0, kind: k[3] || "?", eq: k[4] !== 0, b: fromB[nm] || [0, 0]}; });
   var kr = {Active: 0, Passive: 1}; rows.sort(function(a, b){ return (kr[a.kind] != null ? kr[a.kind] : 2) - (kr[b.kind] != null ? kr[b.kind] : 2) || b.lv - a.lv; });
-  html += '<div class="dvall"><div><h4><span>Skills · all four boards</span><span>breakpoints 8 · 12 · 16 · 20</span></h4><div class="dvtw"><table class="dvtbl"><thead><tr><th>Skill</th><th>Type</th><th style="text-align:right">Level</th><th>From boards</th><th>Breakpoint</th><th style="text-align:right">Suggested</th></tr></thead><tbody>';
+  html += '<div class="dvall"><div><h4><span>Skills · all four boards</span><span>breakpoints 8 · 12 · 16 · 20</span></h4><div class="dvtw"><table class="dvtbl"><thead><tr><th>Skill</th><th>Type</th><th style="text-align:right">Level</th><th style="text-align:right" title="levels bought with skill points (1-10)">Manual</th><th>From boards</th><th>Breakpoint</th><th style="text-align:right">Suggested</th></tr></thead><tbody>';
   var sug = {}; if (plan) plan.changes.forEach(function(x){ sug[x.s] = x.to; });
   rows.forEach(function(r){
     var bp = "", cls = "mut";
@@ -1716,7 +1759,7 @@ function dvView(c, g){
       else { bp = (reached ? "+" + (r.lv - reached) + " over " + reached : "below 8") + (nxt ? " · " + (nxt - r.lv) + "→" + nxt : ""); cls = reached ? "waste" : "mut"; }
     }
     var dots = ""; for (var i = 0; i < Math.max(4, r.b[1]); i++) dots += '<i class="' + (i < r.b[0] ? 'on' : '') + '"></i>';
-    html += '<tr class="' + (r.kind === "Active" && !r.eq ? 'off' : '') + '"><td><span class="si">' + (r.ic ? '<img alt="" src="' + esc(r.ic) + '">' : '') + esc(r.nm) + '</span></td><td>' + esc(r.kind) + (r.kind === "Active" && !r.eq ? ' <span class="bp mut">off bar</span>' : '') + '</td><td class="n">' + (r.lv || "–") + '</td><td class="dots">' + dots + ' <span class="bp mut">' + r.b[0] + '/' + r.b[1] + '</span></td><td><span class="bp ' + cls + '">' + bp + '</span></td><td class="n">' + (sug[r.nm] != null ? '<span class="bp ' + (sug[r.nm] > r.lv ? 'ok' : 'waste') + '">' + sug[r.nm] + '</span>' : '') + '</td></tr>';
+    html += '<tr class="' + (r.kind === "Active" && !r.eq ? 'off' : '') + '"><td><span class="si">' + (r.ic ? '<img alt="" src="' + esc(r.ic) + '">' : '') + esc(r.nm) + '</span></td><td>' + esc(r.kind) + (r.kind === "Active" && !r.eq ? ' <span class="bp mut">off bar</span>' : '') + '</td><td class="n">' + (r.lv || "–") + '</td><td class="n">' + (sp.man[r.nm] ? sp.man[r.nm].manual + (sp.man[r.nm].odd ? '<span class="bp mut" title="gear details may be a few hours old">?</span>' : '') : '') + '</td><td class="dots">' + dots + ' <span class="bp mut">' + r.b[0] + '/' + r.b[1] + '</span></td><td><span class="bp ' + cls + '">' + bp + '</span></td><td class="n">' + (sug[r.nm] != null ? '<span class="bp ' + (sug[r.nm] > r.lv ? 'ok' : 'waste') + '">' + sug[r.nm] + '</span>' : '') + '</td></tr>';
   });
   html += '</tbody></table></div></div><div><h4><span>Stats · all four boards</span></h4>' + dvStats(allT) + '<div class="dvinfo">Gold = offensive, blue = defensive, red = no use in PvE (MP, Crit Hit Resist, Multi-hit Resist, Crit Damage Tolerance).</div></div></div>';
   return html;
