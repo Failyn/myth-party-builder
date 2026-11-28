@@ -296,7 +296,8 @@ def main():
             # (unspec one tile + pick another keeps the count the same)
             b_at = [gd.get("at") or "" for gid, gd in gear_raw.items() if gid.startswith(e["id"] + "~dv")]
             stale = not b_at or min(b_at) < (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=BOARD_REFRESH_H)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            doc, samples = fetch(e, previous.get(e["id"]), need_boards=stale)
+            full_run = bool(os.environ.get("FULL_REFRESH"))   # manual full refresh: every item detail and board
+            doc, samples = fetch(e, previous.get(e["id"]), need_boards=stale or full_run)
             doc["readAtIso"] = now
             # most Daevanion points ever spent: points never go down, so dvMax - dvPts = points not assigned right now
             dv_seed = getattr(main, "dv_seed", None)
@@ -314,7 +315,7 @@ def main():
                 # a soul sync changes an item's lines without changing its key, so re-read every item when combat power jumps
                 old_cp = int((previous.get(e["id"]) or {}).get("cp") or 0)
                 jump = old_cp > 0 and abs(int(doc.get("cp") or 0) - old_cp) > old_cp * 0.01
-                g, nd = read_gear(doc["cid"], stored_gear.get(e["id"]), force=jump)
+                g, nd = read_gear(doc["cid"], stored_gear.get(e["id"]), force=jump or full_run)
                 for gid, gd in gear_docs(e["id"], doc["name"], g, now).items():
                     old = gear_raw.get(gid)
                     same = old is not None and json.dumps({k: v for k, v in old.items() if k != "at"}, sort_keys=True) == json.dumps({k: v for k, v in gd.items() if k != "at"}, sort_keys=True)
