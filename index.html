@@ -328,6 +328,7 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dvsum{display:flex;flex-wrap:wrap;gap:4px 12px;font-family:var(--mono);font-size:.7rem;margin-bottom:8px;color:var(--muted)}
 .dvsum .u{color:#ff7a7a}.dvsum .p{color:#5fe08a}
 .dvch td{padding:2px 4px}
+.dvsp .dvtbl td{white-space:normal}.dvsp .dvtbl td .bp{white-space:nowrap}
 .dvsp{border-color:color-mix(in srgb,#e6b04a 35%,var(--line));background:rgba(230,176,74,.04)}
 .mine .sheet-h{margin-bottom:12px}
 .mtable td{vertical-align:middle}
@@ -1694,7 +1695,7 @@ function dvManual(g, fromB){
 }
 /* after the board plan: actives left above a breakpoint can drop manual levels; the points saved can go to passives below 10 */
 function dvSkillPoints(g, fromB, plan, cls){
-  var man = dvManual(g, fromB), sug = {}, ps = dvPassShare(cls), lower = [], raise = [], saved = 0;
+  var man = dvManual(g, fromB), sug = {}, ps = dvPassShare(cls), lower = [], raise = [], up = [], saved = 0;
   if (plan) plan.changes.forEach(function(x){ sug[x.s] = x.to; });
   (g.skills || []).forEach(function(k){
     var m = man[k[0]]; if (!m) return;
@@ -1703,6 +1704,10 @@ function dvSkillPoints(g, fromB, plan, cls){
       if (k[0] === "Defiance" && !eq) target = lv >= 12 ? 12 : lv;        /* CC break: 12 is enough */
       else if (!eq) target = lv - (m.manual - 1);                           /* not on the bar: nothing above 1 helps */
       else if (lv <= 20){ target = 0; DV_BP.forEach(function(x){ if (lv >= x) target = x; }); if (!target) target = lv; }
+      if (eq && lv < 20){  /* a few manual levels short of the next breakpoint: buy them */
+        var nx = DV_BP.filter(function(x){ return x > lv; })[0], d = nx - lv;
+        if (d <= 3 && m.manual + d <= 10){ var cu = 0; for (var l2 = m.manual + 1; l2 <= m.manual + d; l2++) cu += spCost(l2); up.push({s: k[0], from: m.manual, to: m.manual + d, lv: lv, nl: nx, cost: cu}); }
+      }
       if (target != null && lv > target){ var n = Math.min(lv - target, m.manual - 1);
         if (n > 0){ var sv = spSave(m.manual, n); saved += sv; lower.push({s: k[0], from: m.manual, to: m.manual - n, lv: lv, nl: lv - n, save: sv, off: !eq}); } }
     } else if (m.manual < 10){
@@ -1710,15 +1715,21 @@ function dvSkillPoints(g, fromB, plan, cls){
     }
   });
   raise.sort(function(a, b){ return (b.share || 0) - (a.share || 0); });
-  return {man: man, lower: lower, raise: raise, saved: saved};
+  up.sort(function(a, b){ return a.cost - b.cost; });
+  /* a skill that can go either way (e.g. 14: two up to 16 or two down to 12) is one choice, not counted in the savings */
+  var both = []; up = up.filter(function(u){ var lo = lower.filter(function(x){ return x.s === u.s; })[0]; if (!lo) return true; both.push({s: u.s, lv: u.lv, upTo: u.to, upLv: u.nl, cost: u.cost, downTo: lo.to, downLv: lo.nl, save: lo.save, from: u.from}); return false; });
+  lower = lower.filter(function(x){ var b = both.some(function(y){ return y.s === x.s; }); if (b) saved -= x.save; return !b; });
+  return {man: man, lower: lower, raise: raise, up: up, both: both, saved: saved};
 }
 function dvSpBlock(sp, icons){
-  if (!sp.lower.length) return '';
+  if (!sp.lower.length && !sp.up.length && !sp.both.length) return '';
   var ic = function(s){ return icons[s] ? '<img alt="" src="' + esc(icons[s]) + '">' : ''; };
-  var h = '<div class="dvplan dvsp"><h4><span>Skill points (manual levels)</span><span>saves ' + sp.saved + '</span></h4><table class="dvtbl dvch"><tbody>'
+  var h = '<div class="dvplan dvsp"><h4><span>Skill points (manual levels)</span><span>' + (sp.saved ? 'saves ' + sp.saved : '') + '</span></h4><table class="dvtbl dvch"><tbody>'
+    + sp.both.map(function(x){ return '<tr><td><span class="si">' + ic(x.s) + esc(x.s) + '</span></td><td class="n">manual ' + x.from + ' (' + x.lv + ')</td><td><span class="bp ok">' + x.upTo + ' → ' + x.upLv + ' costs ' + x.cost + '</span> <span class="bp mut">or</span> <span class="bp waste">' + x.downTo + ' → ' + x.downLv + ' saves ' + x.save + '</span></td></tr>'; }).join("")
+    + sp.up.map(function(x){ return '<tr><td><span class="si">' + ic(x.s) + esc(x.s) + '</span></td><td class="n">manual ' + x.from + ' → <b>' + x.to + '</b></td><td><span class="bp ok">reaches ' + x.nl + ' · costs ' + x.cost + ' pts</span></td></tr>'; }).join("")
     + sp.lower.map(function(x){ return '<tr><td><span class="si">' + ic(x.s) + esc(x.s) + '</span></td><td class="n">manual ' + x.from + ' → <b>' + x.to + '</b></td><td><span class="bp ok">' + (x.off ? 'off bar' : x.lv + ' → ' + x.nl) + ' · ' + x.save + ' pts</span></td></tr>'; }).join("") + '</tbody></table>';
-  if (sp.raise.length) h += '<div class="dvinfo" style="margin-top:6px">Put them into passives below 10: ' + sp.raise.slice(0, 4).map(function(x){ return esc(x.s) + ' (manual ' + x.from + (x.share != null && x.share >= 0.75 ? ', core' : '') + ')'; }).join(", ") + '.</div>';
-  return h + '<div class="dvinfo">Levels 8–10 cost 4 skill points each: above a breakpoint they add nothing. Counted after the board changes above.</div></div>';
+  if (sp.raise.length && sp.lower.length) h += '<div class="dvinfo" style="margin-top:6px">Put them into passives below 10: ' + sp.raise.slice(0, 4).map(function(x){ return esc(x.s) + ' (manual ' + x.from + (x.share != null && x.share >= 0.75 ? ', core' : '') + ')'; }).join(", ") + '.</div>';
+  return h + '<div class="dvinfo">Levels 8–10 cost 4 skill points each: above a breakpoint they add nothing, and 1–3 levels short of one they are the cheapest way to reach it. Counted after the board changes above.</div></div>';
 }
 function dvView(c, g){
   var boards = (g.boards || []).slice(0, 4);
