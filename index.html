@@ -770,7 +770,7 @@ function renderParties(){
       slots += '<button type="button" class="slot filled" style="--hue:' + (HUE[c.cls] == null ? 220 : HUE[c.cls]) + '" data-rm="' + i + ':' + esc(c.name) + '" title="Click to remove">'
         + '<div class="sn">' + glyph(c.cls) + '<span>' + esc(c.name) + '</span></div>'
         + '<div class="sp">' + esc(c.cls) + '</div>'
-        + '<div class="stats"><div class="st il' + (isLow ? ' low' : '') + '"' + (ilOf(c) > (+c.il || 0) ? ' title="Best ' + num(ilOf(c)) + ', used for dungeon gates"' : '') + '><i>IL</i><b>' + num(c.il) + '</b></div><div class="st cp"><i>CP</i><b>' + num(cpOf(c)) + '</b></div></div>'
+        + '<div class="stats"><div class="st il' + (isLow ? ' low' : '') + '"' + (ilOf(c) > (+c.il || 0) ? ' title="Best item level; wearing ' + num(c.il) + ' right now"' : '') + '><i>IL</i><b>' + num(ilOf(c)) + '</b></div><div class="st cp"><i>CP</i><b>' + num(cpOf(c)) + '</b></div></div>'
         + ('<div class="en">' + (e || xv ? '⚡ ' + (e ? e.value : 0) + (amt ? ' · ' + base + '<span class="rw">' + (base === 1 ? ' run' : ' runs') + '</span>' + (more > 0 ? '<sup class="xs" title="' + more + ' more with extra energy (' + xv + ')">+' + more + '</sup>' : '') : '') : '⚡ not set') + '</div>'
         + '<div class="ebar"><i style="width:' + (e ? Math.min(100, Math.round(e.value/e.cap*100)) : 0) + '%"></i></div>')
         + '</button>';
@@ -807,10 +807,10 @@ function renderRoster(){
   order.forEach(function(pl){
     html += '<div class="pgroup"><div class="pname">' + esc(pl) + '<small>' + groups[pl].length + (groups[pl].length === 1 ? ' character' : ' characters') + '</small></div>';
     groups[pl].forEach(function(c){
-      var pi = partyOf(c.name), low = (c.il || 0) < d.il;
+      var pi = partyOf(c.name), low = ilOf(c) < d.il;
       html += '<button type="button" class="row' + (pi >= 0 ? " used" : "") + (low ? " low" : "") + '" data-c="' + esc(c.name) + '" title="' + esc(c.name) + ', ' + esc(c.cls) + (c.level < 45 ? ', level ' + c.level : '') + (pi >= 0 ? ', in party ' + (pi + 1) : '') + '">' + glyph(c.cls, true)
         + '<span class="rn">' + esc(c.name) + (c.provisional ? " ?" : "") + '<small>' + esc(c.cls) + (c.level < 45 ? " · Lv " + c.level : "") + '</small></span>'
-        + '<span class="ri">' + num(c.il) + '</span><span class="rc">' + num(cpOf(c)) + '</span><span class="re">' + rEnergy(c.name) + '</span><span class="rp">' + (pi >= 0 ? (pi + 1) : '') + '</span></button>';
+        + '<span class="ri">' + num(ilOf(c)) + '</span><span class="rc">' + num(cpOf(c)) + '</span><span class="re">' + rEnergy(c.name) + '</span><span class="rp">' + (pi >= 0 ? (pi + 1) : '') + '</span></button>';
     });
     html += '</div>';
   });
@@ -1103,7 +1103,7 @@ function renderPlanner(){
   mine.forEach(function(c){
     var tot = totalEnergy(c.name), x = extraOf(c.name), avail = Math.floor(tot/RUN), its = itemsOf(c.name), sn = snapOf(c.name), free = unplanned(c.name);
     html += '<button type="button" class="ptile' + (pSel === c.name ? " sel" : "") + '" data-pt="' + esc(c.name) + '" style="--hue:' + (HUE[c.cls] == null ? 220 : HUE[c.cls]) + '">'
-      + '<div class="pth">' + glyph(c.cls, true) + '<span class="ptn">' + esc(c.name) + '</span><span class="pti">' + num(c.il) + '</span></div>'
+      + '<div class="pth">' + glyph(c.cls, true) + '<span class="ptn">' + esc(c.name) + '</span><span class="pti">' + num(ilOf(c)) + '</span></div>'
       + '<div class="pte">⚡' + (tot - x) + (x ? ' <span class="xv">+' + x + '</span>' : '') + ' · ' + avail + (avail === 1 ? ' run' : ' runs') + ' now</div>';
     var shown = 0;
     its.forEach(function(it, idx){ if (!it.runs) return; shown++; html += '<div class="ptp' + (it.done >= it.runs ? ' fin' : '') + '"><span class="ptd"><b>' + esc(dlabel(dungeon(it.d))) + '</b> ' + it.done + '/' + it.runs + '</span><span class="ptk">' + kfmt(pr.per[c.name + "#" + idx] || 0) + '</span></div>'; });
@@ -1391,7 +1391,7 @@ function renderGear(){
   var html = '<div class="gearv"><div class="rlist">';
   order.forEach(function(pl){
     html += '<div class="pgroup"><div class="pname">' + esc(pl) + '</div>';
-    groups[pl].forEach(function(c){ html += '<button type="button" class="grow' + (c.name === gearSel ? " sel" : "") + '" data-gc="' + esc(c.name) + '">' + glyph(c.cls, true) + '<span class="rn">' + esc(c.name) + (gearMode === "dv" ? dvBadge(c) : '') + '</span><span class="gi">' + num(c.il) + '</span></button>'; });
+    groups[pl].forEach(function(c){ html += '<button type="button" class="grow' + (c.name === gearSel ? " sel" : "") + '" data-gc="' + esc(c.name) + '">' + glyph(c.cls, true) + '<span class="rn">' + esc(c.name) + (gearMode === "dv" ? dvBadge(c) : '') + '</span><span class="gi">' + num(ilOf(c)) + '</span></button>'; });
     html += '</div>';
   });
   html += '</div>';
@@ -1411,7 +1411,7 @@ function renderGear(){
   else {
     html += '<div class="doll"><div class="gcol l">' + GLEFT.map(function(s){ return gearItem(bySlot[s[0]], s[1], false); }).join("") + '</div>'
       + '<div class="gcen"><div class="gpor">' + (em ? '<img class="fb" alt="" src="' + em + '">' : '') + '</div><div><div class="nm">' + esc(c.name) + '</div><div class="cl">' + esc(c.cls) + ' · ' + esc(c.player) + '</div>'
-      + '<div class="nums" style="margin-top:6px"><span><i>IL</i>' + num(c.il) + '</span><span class="cpv"><i>CP</i>' + num(cpOf(c)) + '</span></div></div>' + skillsBlock(g) + '</div>'
+      + '<div class="nums" style="margin-top:6px"><span' + (ilOf(c) > (+c.il || 0) ? ' title="Best item level; wearing ' + num(c.il) + ' right now"' : '') + '><i>IL</i>' + num(ilOf(c)) + '</span><span class="cpv"><i>CP</i>' + num(cpOf(c)) + '</span></div></div>' + skillsBlock(g) + '</div>'
       + '<div class="gcol r">' + GRIGHT.map(function(s){ return gearItem(bySlot[s[0]], s[1], true); }).join("") + '</div></div>' + arcanaStrip(g);
   }
   html += '</div></div>';
@@ -1954,8 +1954,8 @@ function charPlan(c){
   var arcGain = arc.reduce(function(a, it){ return a + Math.max(0, 80 - (ARC[it.grade] || 80)); }, 0);
   var sum = function(l){ return l.reduce(function(a, x){ return a + x.gain; }, 0); };
   todo.shugo = shugoPlan(c);
-  var free = sum(todo.stones) + sum(todo.acc) + sum(todo.hd) + (todo.shugo ? todo.shugo.gain : 0), il = (+c.il || 0) + free;
-  return {c: c, now: +c.il || 0, free: free, todo: todo, il: il, slots: slots, piety: pietyOf(c.name), arcGain: arcGain, max: il + slots.reduce(function(a, s){ return a + s.gain; }, 0)};
+  var free = sum(todo.stones) + sum(todo.acc) + sum(todo.hd) + (todo.shugo ? todo.shugo.gain : 0), il = ilOf(c) + free;   /* best item level reached (a lower card worn for a skill level does not count against it) */
+  return {c: c, now: ilOf(c), free: free, todo: todo, il: il, slots: slots, piety: pietyOf(c.name), arcGain: arcGain, max: il + slots.reduce(function(a, s){ return a + s.gain; }, 0)};
 }
 function todoHtml(p){
   var t = p.todo, part = function(list, title, fmt){ if (!list.length) return ""; var g = list.reduce(function(a, x){ return a + x.gain; }, 0);
