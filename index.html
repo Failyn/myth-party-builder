@@ -331,6 +331,17 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dvsp .dvtbl td{white-space:normal}.dvsp .dvtbl td .bp{white-space:nowrap}
 .dvsp{border-color:color-mix(in srgb,#e6b04a 35%,var(--line));background:rgba(230,176,74,.04)}
 .mine .sheet-h{margin-bottom:12px}
+.mkcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mkc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
+.mkc h4,.mkadd h4,.mkset h4,.mkh{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:500}
+.mkbig{font-size:1.6rem;font-weight:700;color:var(--accent-2);font-variant-numeric:tabular-nums}.mkbig small{font-size:.7rem;font-weight:400;color:var(--muted)}
+.mkl{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:8px 0;font-size:.82rem}.mkl b{font-family:var(--mono);text-align:right}
+.mkw .mut{color:var(--muted);font-size:.74rem}
+.mkbest{margin:10px 0;font-size:.85rem;color:#5fcf86}
+.mkadd,.mkset{margin-top:16px}.mkrow{display:flex;flex-wrap:wrap;gap:8px}.mkrow #mkq{width:140px}.mkrow #mknote{flex:1;min-width:180px}
+.mkset{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}.mkset h4{width:100%}.mkset label{font-size:.78rem;color:var(--muted);display:flex;gap:6px;align-items:center}.mkset .einput{width:110px}
+.mkh{margin-top:18px}.mtable th.r,.mtable td.r{text-align:right}
+@media (max-width:700px){ .mkcards{grid-template-columns:minmax(0,1fr)} }
 .mtable td{vertical-align:middle}
 .mtable .einput.min{width:64px}.mtable .einput.coin{width:72px}.mtable .einput.mnote{width:110px}
 .mtable th.cur,.mtable td.cur{background:color-mix(in srgb,var(--accent-2) 7%,transparent)}
@@ -582,6 +593,7 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
     <button class="tabbtn" type="button" data-tab="gear">Equipment</button>
     <button class="tabbtn" type="button" data-tab="runs">Runs</button>
     <button class="tabbtn" type="button" data-tab="ilplan">Ilvl plan</button>
+    <button class="tabbtn" type="button" data-tab="market">Market</button>
     <button class="tabbtn" type="button" data-tab="mine" id="tab-mine" hidden>My tracker</button>
   </div>
   <div class="lock"><button type="button" class="chipbtn" id="lockbtn">Unlock editing</button><span id="lockform" hidden><input class="pin wide" id="passin" type="password" autocomplete="off" placeholder="Passcode" aria-label="Group passcode"><button type="button" class="chipbtn" id="passgo">OK</button></span></div>
@@ -606,6 +618,7 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
   </div>
 
   <div id="panel-ilplan" hidden><div id="ilplan"><div class="empty-state">Loading…</div></div></div>
+  <div id="panel-market" hidden><div id="market"><div class="empty-state">Loading…</div></div></div>
   <div id="panel-mine" hidden><div id="mine"><div class="empty-state">Loading…</div></div></div>
 
   <div id="panel-runs" hidden><div id="runs"><div class="empty-state">Loading the run log…</div></div></div>
@@ -940,6 +953,8 @@ document.addEventListener("click", function(ev){
   if (d.gi){ gearClick(d.gi); return; }
   if (d.gmode){ gearMode = d.gmode; gearOpen = null; try { localStorage.setItem("myth-builder:gmode", gearMode); } catch (e) {} renderGear(); return; }
   if (d.dvb != null){ dvBoard = +d.dvb; renderGear(); return; }
+  if (d.mkadd){ mkAdd(); return; }
+  if (d.mkdel){ mkDel(+d.mkdel); return; }
   if (d.dvplan){ dvShowPlan = !dvShowPlan; renderGear(); return; }
   if (d.gclose){ gearOpen = null; renderGear(); return; }
   if (d.pc){ progSel = d.pc; renderProgress(); var pc = document.querySelector(".pchart"); if (pc && pc.getBoundingClientRect().top > innerHeight) pc.scrollIntoView({behavior: "smooth", block: "start"}); return; }
@@ -1005,6 +1020,7 @@ document.addEventListener("change", function(ev){
     if (pv === null) delete ilplan.piety[ds.ilpi]; else ilplan.piety[ds.ilpi] = {value: pv, at: Date.now()};
     if (db) db.doc("plan/ilplan").set(ilplan).then(function(){}, failWrite); renderIlPlan(); return; }
   if (ds.mine){ mineSet(ds.mine, ev.target.value); return; }
+  if (ds.mkset){ mkSet(ds.mkset, ev.target.value); return; }
   if (ds.x){ saveExtra(ds.x, parseFloat(ev.target.value) || 0); return; }
   if (ds.amt != null){ var pa = parties[+ds.amt]; if (pa){ pa.amount = Math.max(0, Math.min(2000, Math.round(parseFloat(ev.target.value) || 0))); savePlan(); } return; }
   var n = ds.cap; if (!n) return;
@@ -2153,10 +2169,56 @@ function renderMine(){
     + '<p class="pnote">Data is saved in the group database, which is readable by anyone who has the site address; only the tab is hidden.</p></div>';
   el.innerHTML = html;
 }
+/* ---- Market: Kinah chest -> Quna. Prices are typed in by hand (one price at a time, from the game or a price site;
+   A2-Tracker's terms allow quoting single prices but not copying their data into another site). plan/market =
+   {entries: [{at, ex: "world"|"server", quna, note}], fee, morph, taxW, taxS} ---- */
+var market = {entries: []};
+var MK_DEF = {fee: 350000, morph: 11000000, taxW: 20, taxS: 10};   /* fee: Aleks's memory (guides say ~2% of the price, bound Kinah); taxes: 20% world / 10% server since 25 Nov */
+function mkCfg(k){ return market && market[k] != null ? +market[k] : MK_DEF[k]; }
+function mkCalc(ex, quna){
+  var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), net = quna * (1 - tax / 100), cost = mkCfg("morph") + mkCfg("fee");
+  return {tax: tax, net: net, cost: cost, kpq: net > 0 ? cost / net : 0, qpm: cost > 0 ? net / (cost / 1e6) : 0};
+}
+function mkSave(){ if (!unlocked){ askPass(); return false; } market.at = Date.now(); if (db) db.doc("plan/market").set(market).then(function(){}, failWrite); return true; }
+function mkAdd(){
+  if (!unlocked){ askPass(); return; }
+  var q = Math.round(parseFloat(String(($("mkq") || {}).value || "").replace(/[^\d.]/g, "")) || 0); if (!q){ notice("Type the chest price in Quna first.", true); return; }
+  var ex = ($("mkex") || {}).value === "server" ? "server" : "world", note = String(($("mknote") || {}).value || "").slice(0, 60);
+  market.entries = (market.entries || []).concat([{at: Date.now(), ex: ex, quna: q, note: note}]).slice(-200);
+  if (mkSave()) renderMarket();
+}
+function mkDel(at){ market.entries = (market.entries || []).filter(function(e){ return e.at !== at; }); if (mkSave()) renderMarket(); }
+function mkSet(k, raw){ var v = parseFloat(String(raw).replace(/[^\d.]/g, "")); if (isNaN(v)) delete market[k]; else market[k] = v; if (mkSave()) renderMarket(); }
+function renderMarket(){
+  var el = $("market"); if (!el || $("panel-market").hidden) return;
+  var es = (market.entries || []).slice().sort(function(a, b){ return b.at - a.at; });
+  var when = function(t){ return new Date(t).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); };
+  var fmt = function(v, d){ return v.toLocaleString("en-GB", {maximumFractionDigits: d || 0}); };
+  var last = {world: null, server: null}; es.forEach(function(e){ if (!last[e.ex]) last[e.ex] = e; });
+  var card = function(ex, label){ var e = last[ex]; if (!e) return '<div class="mkc"><h4>' + label + '</h4><div class="mut">No price yet</div></div>';
+    var c = mkCalc(ex, e.quna);
+    return '<div class="mkc"><h4>' + label + ' <span class="mut">' + c.tax + '% tax</span></h4><div class="mkbig">' + fmt(c.net) + ' <small>Quna net per chest</small></div>'
+      + '<div class="mkl"><span>Listed at</span><b>' + fmt(e.quna) + ' Quna</b><span>Kinah per Quna</span><b>' + fmt(c.kpq) + '</b><span>Quna per 1M Kinah</span><b>' + fmt(c.qpm, 1) + '</b></div>'
+      + '<div class="mut">' + esc(when(e.at)) + (e.note ? ' · ' + esc(e.note) : '') + '</div></div>'; };
+  var best = '';
+  if (last.world && last.server){ var w = mkCalc("world", last.world.quna).net, sv = mkCalc("server", last.server.quna).net; best = '<div class="mkbest">' + (w > sv ? 'World exchange pays more: +' + fmt(w - sv) : sv > w ? 'Server exchange pays more: +' + fmt(sv - w) : 'Both pay the same') + ' Quna per chest after tax.</div>'; }
+  var html = '<div class="mkw"><div class="sheet-h"><h2>Market · Kinah chest → Quna</h2><span class="when">' + (market.at ? 'updated ' + esc(when(market.at)) : '') + '</span></div>'
+    + '<div class="mkcards">' + card("world", "World exchange") + card("server", "Server exchange") + '</div>' + best
+    + '<div class="mkadd"><h4>Add a price</h4><div class="mkrow"><select id="mkex" class="einput" aria-label="Exchange"><option value="world">World exchange</option><option value="server">Server exchange</option></select>'
+    + '<input id="mkq" class="einput" type="text" inputmode="numeric" placeholder="Quna per chest" aria-label="Chest price in Quna"><input id="mknote" class="einput" type="text" maxlength="60" placeholder="Note (e.g. lowest ask, seen in game)" aria-label="Note">'
+    + '<button type="button" class="ebtn" data-mkadd="1">Add</button></div></div>'
+    + '<div class="mkset"><h4>Costs</h4><label>Morph cost (Kinah) <input class="einput" data-mkset="morph" value="' + mkCfg("morph") + '"></label><label>Listing fee (Kinah) <input class="einput" data-mkset="fee" value="' + mkCfg("fee") + '"></label>'
+    + '<label>World tax % <input class="einput" data-mkset="taxW" value="' + mkCfg("taxW") + '"></label><label>Server tax % <input class="einput" data-mkset="taxS" value="' + mkCfg("taxS") + '"></label></div>';
+  html += '<h4 class="mkh">History</h4>' + (es.length ? '<div class="etable-wrap"><table class="etable mtable"><thead><tr><th>When</th><th>Exchange</th><th class="r">Listed (Quna)</th><th class="r">Net after tax</th><th class="r">Kinah per Quna</th><th>Note</th><th></th></tr></thead><tbody>'
+    + es.map(function(e){ var c = mkCalc(e.ex, e.quna); return '<tr><td>' + esc(when(e.at)) + '</td><td>' + (e.ex === "server" ? "Server" : "World") + '</td><td class="n r">' + fmt(e.quna) + '</td><td class="n r">' + fmt(c.net) + '</td><td class="n r">' + fmt(c.kpq) + '</td><td>' + esc(e.note || '') + '</td><td>' + (unlocked ? '<button type="button" class="chipbtn" data-mkdel="' + e.at + '" aria-label="Remove">×</button>' : '') + '</td></tr>'; }).join("") + '</tbody></table></div>' : '<div class="empty-state">No prices yet. Add the first one above.</div>')
+    + '<p class="pnote">One Kinah chest holds 10,000,000 Kinah and costs ' + fmt(mkCfg("morph")) + ' Kinah to make; the listing fee (' + fmt(mkCfg("fee")) + ' Kinah, paid when listing, not refunded) is added to the cost. Net = listed price minus the exchange tax. Prices are typed in by hand, one at a time, from the game or a price site; adding or removing needs the passcode. Guides put the listing fee at about 2% of the price in bound Kinah: check it on the listing screen and change it above.</p></div>';
+  el.innerHTML = html;
+}
 function setTab(name){
   if (name === "mine" && !unlocked) name = "builder";
   Array.prototype.forEach.call(document.querySelectorAll(".tabbtn"), function(b){ b.classList.toggle("active", b.dataset.tab === name); });
-  ["builder", "energy", "planner", "progress", "gear", "runs", "ilplan", "mine"].forEach(function(n){ $("panel-" + n).hidden = n !== name; });
+  ["builder", "energy", "planner", "progress", "gear", "runs", "ilplan", "market", "mine"].forEach(function(n){ $("panel-" + n).hidden = n !== name; });
+  if (name === "market") renderMarket();
   if (name === "ilplan") renderIlPlan();
   if (name === "mine") renderMine();
   if (name === "runs") loadRuns();
@@ -2164,7 +2226,7 @@ function setTab(name){
   if (name === "gear") renderGear();
   try { localStorage.setItem("myth-builder:tab", name); } catch (e) {}
 }
-try { var t0 = localStorage.getItem("myth-builder:tab"); if (t0 === "energy" || t0 === "progress" || t0 === "gear" || t0 === "runs" || t0 === "ilplan") setTab(t0); } catch (e) {}
+try { var t0 = localStorage.getItem("myth-builder:tab"); if (t0 === "energy" || t0 === "progress" || t0 === "gear" || t0 === "runs" || t0 === "ilplan" || t0 === "market") setTab(t0); } catch (e) {}
 
 /* ---- boot ---- */
 renderBuilder(); renderEnergy(); renderClock();
@@ -2265,6 +2327,10 @@ function start(){
     var w = s.exists ? s.data() : null;
     if (w) weekc = {key: String(w.key || ""), conquest: +w.conquest || 0, trans: +w.trans || 0};
     if (!typing()) renderPlanner();
+  });
+  db.doc("plan/market").onSnapshot(function(s){
+    var d = s.exists ? s.data() : null; market = d && typeof d === "object" ? d : {entries: []};
+    if (!typing()) renderMarket();
   });
   db.doc("plan/mine").onSnapshot(function(s){
     var d = s.exists ? s.data() : null; mine = d && typeof d === "object" && d.rows ? d : null;
