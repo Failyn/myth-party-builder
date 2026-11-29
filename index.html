@@ -1416,7 +1416,7 @@ function renderGear(){
   var html = '<div class="gearv"><div class="rlist">';
   order.forEach(function(pl){
     html += '<div class="pgroup"><div class="pname">' + esc(pl) + '</div>';
-    groups[pl].forEach(function(c){ html += '<button type="button" class="grow' + (c.name === gearSel ? " sel" : "") + '" data-gc="' + esc(c.name) + '">' + glyph(c.cls, true) + '<span class="rn">' + esc(c.name) + (gearMode === "dv" ? dvBadge(c) : '') + '</span><span class="gi">' + num(ilOf(c)) + '</span></button>'; });
+    groups[pl].forEach(function(c){ html += '<button type="button" class="grow' + (c.name === gearSel ? " sel" : "") + '" data-gc="' + esc(c.name) + '">' + glyph(c.cls, true) + '<span class="rn">' + esc(c.name) + (gearMode === "dv" && c.player === PLANNER_PLAYER ? dvBadge(c) : '') + '</span><span class="gi">' + num(ilOf(c)) + '</span></button>'; });
     html += '</div>';
   });
   html += '</div>';
@@ -1426,10 +1426,10 @@ function renderGear(){
   gearItems = bySlot;
   var em = ART.cls[CLSKEY[c.cls] || String(c.cls || "").toLowerCase()];
   var when = ""; try { if (g && g.at) when = "Updated " + new Date(g.at).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}); } catch (e) {}
-  var dvm = gearMode === "dv";
+  var dvOk = c.player === PLANNER_PLAYER, dvm = gearMode === "dv" && dvOk;   /* Daevanion boards are tracked for Aleks's characters only (29 Nov) */
   if (dvm){ dvLoadShare(); var pk = c._id || c.name, pa = dvAll && dvAll.chars && dvAll.chars[pk]; if (pa && dvSeen && dvSeen[pk] !== pa.sig){ dvSeen[pk] = pa.sig; dvSaveSeen(); } }
   html += '<div class="sheet" id="sheet">' + (em ? '<img class="wm" alt="" src="' + em + '">' : '') + '<div class="sheet-h"><h2>' + (dvm ? 'Daevanion' : 'Equipment') + '</h2>'
-    + '<span class="gmode"><button type="button" data-gmode="gear" class="' + (dvm ? '' : 'on') + '">Gear</button><button type="button" data-gmode="dv" class="' + (dvm ? 'on' : '') + '">Daevanion</button></span><span class="when">' + esc(when) + '</span></div>';
+    + (dvOk ? '<span class="gmode"><button type="button" data-gmode="gear" class="' + (dvm ? '' : 'on') + '">Gear</button><button type="button" data-gmode="dv" class="' + (dvm ? 'on' : '') + '">Daevanion</button></span>' : '') + '<span class="when">' + esc(when) + '</span></div>';
   if (!cache) html += '<div class="empty-state">Loading ' + esc(c.name) + '\'s equipment…</div>';
   else if (!g) html += '<div class="empty-state">No equipment saved for ' + esc(c.name) + ' yet. It is added by the hourly update.</div>';
   else if (dvm) html += dvView(c, g);

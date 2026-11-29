@@ -52,6 +52,7 @@ def read_once(cid):
 
 
 BOARD_REFRESH_H = 6   # hours between full Daevanion board re-reads
+DV_PLAYERS = {"Aleks"}   # players whose Daevanion boards are saved and optimised (Aleks 2026-11-29: only his characters for now)
 DV_COST = {"Common": 1, "Rare": 2, "Legend": 3, "Unique": 4}   # Daevanion points per tile colour (white/green/blue/orange)
 
 
@@ -296,8 +297,9 @@ def main():
             # (unspec one tile + pick another keeps the count the same)
             b_at = [gd.get("at") or "" for gid, gd in gear_raw.items() if gid.startswith(e["id"] + "~dv")]
             stale = not b_at or min(b_at) < (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=BOARD_REFRESH_H)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if e["player"] not in DV_PLAYERS: stale = False   # others: points only (re-read when their tile count changes)
             full_run = bool(os.environ.get("FULL_REFRESH"))   # manual full refresh: every item detail and board
-            doc, samples = fetch(e, previous.get(e["id"]), need_boards=stale or full_run)
+            doc, samples = fetch(e, previous.get(e["id"]), need_boards=stale or (full_run and e["player"] in DV_PLAYERS))
             doc["readAtIso"] = now
             # most Daevanion points ever spent: points never go down, so dvMax - dvPts = points not assigned right now
             dv_seed = getattr(main, "dv_seed", None)
@@ -305,6 +307,7 @@ def main():
                 sp = os.path.join(HERE, "..", "dv_seed.json"); dv_seed = main.dv_seed = json.load(open(sp)) if os.path.exists(sp) else {}
             doc["dvMax"] = max(int((previous.get(e["id"]) or {}).get("dvMax") or 0), int(dv_seed.get(e["id"]) or 0), int(doc.get("dvPts") or 0))
             for bid, bd in (doc.pop("_boards", None) or {}).items():   # Daevanion boards are saved beside the gear, one record each
+                if e["player"] not in DV_PLAYERS: continue
                 bd = dict(bd, name=doc["name"], at=now)
                 gear_rows.append({"coll": "gear", "id": "%s~dv%s" % (e["id"], bid), "data": bd, "updated_at": now})
             h = history.setdefault(e["id"], {"pts": [], "il": []})
@@ -369,6 +372,7 @@ def main():
         metas.update({r["id"].split("~")[0]: r["data"] for r in gear_rows if r["id"].endswith("~_")})
         chars_in = {}
         for e in roster:
+            if e["player"] not in DV_PLAYERS: continue
             bl = sorted([(int(gid.split("~dv")[1]), bd) for gid, bd in boards.items() if gid.startswith(e["id"] + "~dv")], key=lambda x: x[0])
             if bl and e["id"] in metas:
                 spent = sum({"w": 1, "g": 2, "b": 3, "o": 4}.get(t[2], 0) for _, bd in bl[:4] for t in bd.get("t", []) if t[4] and t[3] != "x")
@@ -390,6 +394,14 @@ def main():
     except Exception as ex:
         print("board share/suggestions failed: %s" % ex)
     n_gear = post_rows(url, head, gear_rows, "gear")
+    # boards of players not tracked any more are removed
+    for e in roster:
+        if e["player"] in DV_PLAYERS or not any(gid.startswith(e["id"] + "~dv") for gid in gear_raw): continue
+        try:
+            req = urllib.request.Request(url + "/rest/v1/docs?coll=eq.gear&id=like." + urllib.parse.quote(e["id"] + "~dv*"), method="DELETE", headers=head)
+            urllib.request.urlopen(req, timeout=30).read(); print("removed Daevanion boards of %s" % e["id"])
+        except Exception as ex:
+            print("could not remove boards of %s: %s" % (e["id"], ex))
     # remove characters that are no longer in roster.json
     keep = ",".join('"%s"' % e["id"] for e in roster)
     req = urllib.request.Request(url + "/rest/v1/docs?coll=eq.chars&id=not.in.(%s)" % urllib.parse.quote(keep), method="DELETE", headers=head)
