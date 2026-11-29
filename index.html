@@ -344,6 +344,8 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .mkps{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .mkph{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:.9rem}.mkph b{flex:1}.mkph .mkpn{flex:1}.mkph .mkpq{width:80px}
 .mkpt .einput{padding:2px 6px}.mkpt .mkpi{width:100%;min-width:160px}.mkpt .mkpv{width:90px;text-align:right}
+.mkcycle{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(95,207,134,.07);font-size:.84rem}.mkcycle b.okv{color:#5fcf86}.mkcycle b.badv{color:#e06c6c}
+.mksc{margin-top:10px}.mksc th.grp{text-align:center;border-bottom:1px solid var(--line)}.mksc b.okv{color:#5fcf86}.mksc b.badv{color:#e06c6c}.mksc tr.mkbe td{border-top:1px solid var(--line);font-weight:600}
 .mkl b.okv{color:#5fcf86}.mkl b.badv{color:#e06c6c}.mtable th.r,.mtable td.r{text-align:right}
 @media (max-width:700px){ .mkcards{grid-template-columns:minmax(0,1fr)} }
 .mtable td{vertical-align:middle}
@@ -1027,6 +1029,7 @@ document.addEventListener("change", function(ev){
   if (ds.mine){ mineSet(ds.mine, ev.target.value); return; }
   if (ds.mkset){ mkSet(ds.mkset, ev.target.value); return; }
   if (ds.mkp){ mkPEdit(ds.mkp, ev.target.value); return; }
+  if (ev.target.id === "mkcust"){ var cv = parseFloat(String(ev.target.value).replace(/[^\d.]/g, "")); if (cv > 0){ mkCustom = cv; try { localStorage.setItem("myth-builder:mkcustom", cv); } catch (e) {} } renderMarket(); return; }
   if (ds.x){ saveExtra(ds.x, parseFloat(ev.target.value) || 0); return; }
   if (ds.amt != null){ var pa = parties[+ds.amt]; if (pa){ pa.amount = Math.max(0, Math.min(2000, Math.round(parseFloat(ev.target.value) || 0))); savePlan(); } return; }
   var n = ds.cap; if (!n) return;
@@ -2208,6 +2211,22 @@ function mkPAct(act){
   else if (k[0] === "deli") ps[+k[1]].items.splice(+k[2], 1);
   market.purchases = ps; if (mkSave()) renderMarket();
 }
+var mkCustom = 1500; try { var mc0 = +localStorage.getItem("myth-builder:mkcustom"); if (mc0 > 0) mkCustom = mc0; } catch (e) {}
+function mkScenario(p, val){  /* return on one chest at several chest prices, world and server exchange */
+  var fmt = function(v, d){ return (+v || 0).toLocaleString("en-GB", {maximumFractionDigits: d || 0}); };
+  var mv = function(v){ return v >= 1e6 ? fmt(v / 1e6, 1) + 'M' : fmt(v); };
+  if (!(p.quna > 0) || !(val > 0)) return '';
+  var cost = mkCfg("morph") + mkCfg("fee");
+  var cell = function(price, ex){ var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), net = price * (1 - tax / 100), n = net / p.quna, back = n * val, pct = (back / cost - 1) * 100;
+    return '<td class="n r">' + fmt(net) + '</td><td class="n r">' + fmt(n, 2) + '</td><td class="n r">' + mv(back) + '</td><td class="n r"><b class="' + (pct >= 0 ? 'okv' : 'badv') + '">' + (pct >= 0 ? '+' : '') + fmt(pct) + '%</b></td>'; };
+  var be = function(ex){ var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"); return cost * p.quna / val / (1 - tax / 100); };
+  var rows = [3000, 2000, 1000, "c"].map(function(x){ var price = x === "c" ? mkCustom : x;
+    return '<tr><td>' + (x === "c" ? '<input class="einput mkpv" id="mkcust" value="' + mkCustom + '" aria-label="Custom chest price in Quna"> <span class="mut">custom</span>' : fmt(x)) + '</td>' + cell(price, "world") + cell(price, "server") + '</tr>'; }).join("");
+  return '<table class="dvtbl mkpt mksc"><thead><tr><th rowspan="2">Chest price (Quna)</th><th colspan="4" class="grp">World exchange · ' + mkCfg("taxW") + '% tax</th><th colspan="4" class="grp">Server exchange · ' + mkCfg("taxS") + '% tax</th></tr>'
+    + '<tr><th class="r">Net Quna</th><th class="r">× purchase</th><th class="r">Value back</th><th class="r">Return</th><th class="r">Net Quna</th><th class="r">× purchase</th><th class="r">Value back</th><th class="r">Return</th></tr></thead><tbody>' + rows
+    + '<tr class="mkbe"><td>Break-even</td><td colspan="4" class="r">chest at <b>' + fmt(be("world")) + '</b> Quna</td><td colspan="4" class="r">chest at <b>' + fmt(be("server")) + '</b> Quna</td></tr></tbody></table>'
+    + '<div class="mut" style="margin-top:4px">One chest = ' + fmt(cost) + ' Kinah in (morph + listing fee). Return = value of what the Quna buys ÷ Kinah put in, minus 1. Below the break-even chest price, buying this with chest Quna loses value.</div>';
+}
 function mkPurchaseBlock(){
   var ps = mkPurchases(), best = mkBestKpq(), fmt = function(v, d){ return (+v || 0).toLocaleString("en-GB", {maximumFractionDigits: d || 0}); };
   var mv = function(v){ return v >= 1e6 ? fmt(v / 1e6, 1) + 'M' : fmt(v); };
@@ -2227,7 +2246,11 @@ function mkPurchaseBlock(){
       + '</tbody></table>' + (ed ? '<button type="button" class="chipbtn" data-mkpa="addi|' + pi + '">+ item</button>' : '')
       + '<div class="mkl" style="margin-top:8px"><span>Contents worth</span><b>' + mv(val) + ' Kinah</b>'
       + (cost ? '<span>Cost (' + fmt(p.quna) + ' Quna at ' + fmt(best.kpq) + ' Kinah per Quna, ' + best.ex + ')</span><b>' + mv(cost) + ' Kinah</b><span>Value per Kinah spent</span><b class="' + (ratio >= 1 ? 'okv' : 'badv') + '">' + fmt(ratio, 1) + '×</b>' : '<span class="mut">Add a chest price above to convert the Quna cost</span><b></b>')
-      + (be ? '<span>Worth it while chests sell above</span><b>' + fmt(be) + ' Quna (world)</b>' : '') + '</div></div>';
+      + (be ? '<span>Worth it while chests sell above</span><b>' + fmt(be) + ' Quna (world)</b>' : '') + '</div>'
+      + mkScenario(p, val)
+      + (cost && p.quna > 0 ? (function(){ var c0 = mkCalc(best.ex, best.quna), n = c0.net / p.quna, back = n * val, pct = (back / c0.cost - 1) * 100;
+          return '<div class="mkcycle">One chest: <b>' + fmt(c0.cost) + '</b> Kinah in → <b>' + fmt(c0.net) + '</b> Quna net (' + best.ex + ') → <b>' + fmt(n, 2) + '</b> × this purchase → <b>' + mv(back) + '</b> Kinah of value back · return <b class="' + (pct >= 0 ? 'okv' : 'badv') + '">' + (pct >= 0 ? '+' : '') + fmt(pct) + '%</b></div>'; })() : '')
+      + '</div>';
   });
   h += '</div>' + (unlocked ? '<button type="button" class="chipbtn" data-mkpa="addp">+ purchase</button>' : '')
     + '<p class="pnote">Values are Kinah equivalents you set: energy at the best cube you can run (480k per 40 energy at Transcendence 4 / Hard), Unknown Fissure about 400k per ticket; items worth 0 are a bonus. Energy only counts if you can run it before it is wasted (blue above 2,000 is lost when Season 2 starts on 16 Dec) and weekly kinah reduction applies after ~84 Conquest runs per account.</p>';
