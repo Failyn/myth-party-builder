@@ -2187,7 +2187,8 @@ var MK_DEF = {fee: 350000, morph: 11000000, taxW: 20, taxS: 10};   /* fee: Aleks
    runnable cube, 480k per 40 energy; Unknown Fissure ~400k per ticket; Nightmare/resurrection/scrolls/pass coins = bonus, 0) */
 var MK_PURCHASES = [{name: "Daeva Pass Premium · Prelude to Flight (per character)", quna: 1000, items: [
   ["Odyle Energy (40 energy)", 30, 480000], ["Unknown Fissure Challenge Ticket", 12, 400000], ["Nightmare Dungeon Challenge Ticket", 8, 0],
-  ["Resurrection Spiritstone", 15, 0], ["Battle Enhance Scroll (15 + 20 bonus)", 35, 0], ["Daeva Pass Shop Coin", 15000, 0]]}];
+  ["Resurrection Spiritstone", 15, 0], ["Battle Enhance Scroll (15 + 20 bonus)", 35, 0], ["Daeva Pass Shop Coin", 15000, 0]]},
+  {name: "Hidden Cube Key", quna: 50, items: [["Odyle energy per cube (average, Aleks)", 10, 12000]]}];  /* 12,000 Kinah per energy = 480k per 40 */
 function mkPurchases(){ return market && market.purchases ? market.purchases : JSON.parse(JSON.stringify(MK_PURCHASES)); }
 function mkBestKpq(){  /* the cheapest Kinah per Quna among the latest world and server prices */
   var es = (market.entries || []).slice().sort(function(a, b){ return b.at - a.at; }), seen = {}, best = null;
