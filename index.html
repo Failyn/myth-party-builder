@@ -1524,7 +1524,8 @@ var DVO_COST = {w: 1, g: 2, b: 3, o: 4}, DVO_CHANGE = 0.3;  /* effort per tile c
 var DVO_DEFIANCE = 4;  /* Defiance: a CC break, worth having at 12 even off the bar, nothing past it (Aleks 2026-11-25) */
 /* passives: worth per level = 0.1 + 1.9 x (share)^2, share = how often players (alts, mains have points for everything) of the class put board tiles into it (opts.passive[name] = 0..1) */
 /* Aleks 30 Nov: no PvE use / low, fine as a connecting node only (worth per level, instead of the pick rate) */
-var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lords' Benediction": 0.3};
+var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lords' Benediction": 0.3,
+  "Survival Willpower": 0.9};  /* Aleks: low, but rather have it than not -> just above what its 2 points buy in HP tiles (0.8) */
 function dvoSkillVal(kind, eq, lv, name, pshare){
   if (kind === "Passive" && DVO_LOW[name] != null) return DVO_LOW[name] * lv;
   if (kind === "Passive"){ var p = pshare == null ? 0.4 : pshare; return (0.3 + 2.0 * p * p) * lv; }
