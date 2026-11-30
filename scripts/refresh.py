@@ -379,6 +379,25 @@ def main():
                 dvmax = int((info.get(e["id"]) or {}).get("dvMax") or 0)
                 chars_in[e["id"]] = {"cls": (info.get(e["id"]) or {}).get("cls"), "skills": metas[e["id"]].get("skills", []), "boards": [bd for _, bd in bl][:4], "free": max(0, dvmax - spent)}
         import subprocess
+        # exact plans (few clicks / best board), solved again only when boards, skills, points or passive weights changed
+        old_plans = (gear_raw.get("zz_dvplan") or {}).get("chars") or {}
+        try:
+            mr = subprocess.run(["node", os.path.join(HERE, "dvplan.js"), "--models"], input=json.dumps({"share": share, "chars": chars_in}), capture_output=True, text=True, timeout=120)
+            mods, need = json.loads(mr.stdout), {}
+            for rid, d in mods.items():
+                o = old_plans.get(rid) or {}
+                if d.get("fp") and o.get("fp") == d["fp"] and o.get("few") and o.get("best"):
+                    chars_in[rid].update(few=o["few"], best=o["best"], proven=o.get("proven"))
+                elif d.get("model"): need[rid] = d
+            if need:
+                import tempfile
+                tmp = os.path.join(tempfile.mkdtemp(), "exact.json")
+                er = subprocess.run([sys.executable, os.path.join(HERE, "dvexact.py"), tmp], input=json.dumps(need), capture_output=True, text=True, timeout=600)
+                if os.path.exists(tmp):
+                    for rid, x in json.load(open(tmp)).items(): chars_in[rid].update(x)
+                print("exact plans: %d to solve, %d solved%s" % (len(need), sum(1 for r_ in need if chars_in[r_].get("few")), (" " + er.stderr.strip()[-200:]) if er.stderr.strip() else ""))
+        except Exception as ex:
+            print("exact plans failed, using the quick search: %s" % ex)
         res = subprocess.run(["node", os.path.join(HERE, "dvplan.js")], input=json.dumps({"share": share, "chars": chars_in}),
                              capture_output=True, text=True, timeout=120)
         if res.returncode == 0:

@@ -332,6 +332,7 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dvsum .u{color:#ff7a7a}.dvsum .p{color:#5fe08a}
 .dvch td{padding:2px 4px}
 .dvsp .dvtbl td{white-space:normal}.dvsp .dvtbl td .bp{white-space:nowrap}
+.dvmode{margin:0 0 8px}
 .dvsp{border-color:color-mix(in srgb,#e6b04a 35%,var(--line));background:rgba(230,176,74,.04)}
 .mine .sheet-h{margin-bottom:12px}
 .bic{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
@@ -971,6 +972,7 @@ document.addEventListener("click", function(ev){
   if (d.mkadd){ mkAdd(); return; }
   if (d.mkpa){ mkPAct(d.mkpa); return; }
   if (d.mkdel){ mkDel(+d.mkdel); return; }
+  if (d.dvmode){ dvPlanMode = d.dvmode; try { localStorage.setItem("myth-builder:dvmode", dvPlanMode); } catch (e) {} renderGear(); return; }
   if (d.dvplan){ dvShowPlan = !dvShowPlan; renderGear(); return; }
   if (d.gclose){ gearOpen = null; renderGear(); return; }
   if (d.pc){ progSel = d.pc; renderProgress(); var pc = document.querySelector(".pchart"); if (pc && pc.getBoundingClientRect().top > innerHeight) pc.scrollIntoView({behavior: "smooth", block: "start"}); return; }
@@ -1501,10 +1503,11 @@ function dvSvg(b, icons, mark, step){
     }
     var mk = mark && mark[k - k0];
     if (mk === "u") g += '<circle cx="' + x + '" cy="' + y + '" r="15" fill="none" stroke="#ff5a5a" stroke-width="2.6"/><path d="M' + (x + 7) + ' ' + (y - 13) + 'l6 6M' + (x + 13) + ' ' + (y - 13) + 'l-6 6" stroke="#ff5a5a" stroke-width="2.2"/>';
+    else if (mk === "t") g += '<circle cx="' + x + '" cy="' + y + '" r="15" fill="none" stroke="#e6b04a" stroke-width="2.6" stroke-dasharray="2 3"/>';
     else if (mk === "p") g += '<circle cx="' + x + '" cy="' + y + '" r="15" fill="none" stroke="#5fe08a" stroke-width="2.6" stroke-dasharray="4 3"/>';
     var sn = mk && step && step[k - k0];
-    if (sn) g += '<circle cx="' + (x - 11) + '" cy="' + (y + 11) + '" r="7" fill="' + (mk === "u" ? '#ff5a5a' : '#2fa35a') + '"/><text x="' + (x - 11) + '" y="' + (y + 14) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">' + sn + '</text>';
-    nodes += g + '<title>' + esc((n[5] || "Start") + (mk === "u" ? " (suggested: unspec)" : mk === "p" ? " (suggested: pick)" : "")) + '</title></g>';
+    if (sn) g += '<rect x="' + (x - 11 - 3.5 - sn.length*2.7) + '" y="' + (y + 4) + '" width="' + (7 + sn.length*5.4) + '" height="14" rx="7" fill="' + (mk === "u" ? '#ff5a5a' : mk === "t" ? '#b9812a' : '#2fa35a') + '"/><text x="' + (x - 11) + '" y="' + (y + 14) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">' + sn + '</text>';
+    nodes += g + '<title>' + esc((n[5] || "Start") + (mk === "t" ? " (unspec for a moment, pick again later)" : mk === "u" ? " (suggested: unspec)" : mk === "p" ? " (suggested: pick)" : "")) + '</title></g>';
   });
   return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + esc(b.n || "Board") + '"><defs><filter id="dvgray"><feColorMatrix type="saturate" values="0"/></filter></defs>' + lines + nodes + '</svg>';
 }
@@ -1661,14 +1664,25 @@ function dvOptimise(boards, skills, opts){
   /* opts.free = points the character has but has not assigned (most ever spent minus spent now) */
   var spare = Math.max(0, Math.round(+opts.free || 0));
   var budget = spare; N.forEach(function(n){ if (n.open0) budget += n.cost; });
+  if (opts.model){  /* for the exact solver in the hourly job: value of each skill at 0..n open tiles, all boards together */
+    var tt = {}, V = {}; N.forEach(function(n){ if (n.sk) tt[n.sk] = (tt[n.sk] || 0) + 1; });
+    Object.keys(tt).forEach(function(k){ V[k] = []; for (var q = 0; q <= tt[k]; q++) V[k].push(sval(k, q)); });
+    return {budget: budget, change: DVO_CHANGE, V: V, nodes: N.map(function(n){ return {b: n.b, cost: n.cost, sk: n.sk, sv: n.sv, st: n.st, o: n.open0, adj: n.adj, key: n.r*100 + n.c}; })};
+  }
   /* 1) improve today's boards step by step, spending the unassigned points too */
-  var v0raw = score(true), freeA = settle(spare), A = snap(), scoreA = score(), rawA = score(true);
+  var v0raw = score(true), free = 0, rebuilt = false, scoreA = 0, scoreB = 0, rawA = 0, rawB = 0;
+  if (opts.plan){  /* a plan solved by the hourly job: per board the tiles (row*100+col) to flip */
+    N.forEach(function(n, i){ if (!n.st && (opts.plan[n.b] || []).indexOf(n.r*100 + n.c) >= 0) apply([i], !n.open0); });
+    free = budget; N.forEach(function(n, i){ if (open[i]) free -= n.cost; }); rawA = score(true);
+  } else {
+  var freeA = settle(spare), A = snap(); scoreA = score(); rawA = score(true);
   /* 2) rebuild every board from Start with the same points, then improve: catches routes that waste points */
   N.forEach(function(n, i){ if (open[i] !== n.st) apply([i], n.st); });
   bestAdds(budget, 600); var freeB = settle(budget - (function(){ var c = 0; N.forEach(function(n, i){ if (open[i]) c += n.cost; }); return c; })());
-  var scoreB = score(), rawB = score(true), rebuilt = scoreB > scoreA + 0.5;
+  scoreB = score(); rawB = score(true); rebuilt = scoreB > scoreA + 0.5;
   if (!rebuilt) load(A);
-  var free = rebuilt ? freeB : freeA;
+  free = rebuilt ? freeB : freeA;
+  }
   /* the result: tiles to unspec, tiles to pick, skill level changes, value gained */
   var unspec = [], pick = [], v0 = 0, v1 = 0;
   N.forEach(function(n, i){ if (n.st) return; if (n.open0 && !open[i]) unspec.push(i); if (!n.open0 && open[i]) pick.push(i); });
@@ -1676,6 +1690,43 @@ function dvOptimise(boards, skills, opts){
   Object.keys(cnt).forEach(function(s){ v0 += sval(s, cnt0[s] || 0); v1 += sval(s, cnt[s]); if ((cnt0[s] || 0) !== cnt[s] && S[s]) changes.push({s: s, from: S[s].lv, to: other[s] + cnt[s], kind: S[s].kind, eq: S[s].eq}); });
   N.forEach(function(n, i){ if (n.open0) v0 += n.sv; if (open[i]) v1 += n.sv; });
   return {spare: spare, nodes: N, unspec: unspec, pick: pick, changes: changes, gain: v1 - v0, free: free, tiles: pick.length - unspec.length, rebuilt: rebuilt, scoreA: scoreA, scoreB: scoreB, raw0: v0raw, rawA: rawA, rawB: rawB};
+}
+/* same boards, skills, points and passive weights -> same text; a solved plan is only used while this matches */
+function dvFingerprint(boards, skills, passive, free){
+  var t = "v1|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
+    + "|" + (skills || []).map(function(k){ return k[0] + k[2] + (k[4] !== 0 ? "e" : ""); }).join(",")
+    + "|" + Object.keys(passive || {}).sort().map(function(k){ return k + passive[k].toFixed(3); }).join(",");
+  var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36);
+}
+/* click order over all boards: after every click each board is still connected to Start and the points never go below 0.
+   A bridge tile is only removed after its replacement is open. */
+function dvSequence(N, unspec, pick, spare){
+  var on = N.map(function(n){ return !!(n.open0 || n.st); }), U = unspec.slice(), P = pick.slice(), pts = spare || 0, steps = [], last = -1, temp = [];
+  var start = {}; N.forEach(function(n, i){ if (n.st) start[n.b] = i; });
+  function dist(b){ var d = {}, q = [start[b]]; d[start[b]] = 0; for (var h = 0; h < q.length; h++) N[q[h]].adj.forEach(function(y){ if (on[y] && d[y] == null){ d[y] = d[q[h]] + 1; q.push(y); } }); return d; }
+  function okWithout(i){ on[i] = false; var d = dist(N[i].b), ok = true; for (var k = 0; k < N.length; k++) if (N[k].b === N[i].b && on[k] && d[k] == null){ ok = false; break; } on[i] = true; return ok; }
+  var want = N.map(function(n, i){ return !!n.st || (!!n.open0 && unspec.indexOf(i) < 0) || pick.indexOf(i) >= 0; });
+  function spareInEnd(i){  /* the finished board stays connected without this tile (and the other temporary ones) */
+    var b = N[i].b, seen = {}, q = [start[b]]; seen[start[b]] = 1; var out = function(k){ return k === i || temp.indexOf(k) >= 0; };
+    while (q.length) N[q.pop()].adj.forEach(function(y){ if (want[y] && !out(y) && !seen[y]){ seen[y] = 1; q.push(y); } });
+    return N.every(function(n, k){ return n.b !== b || !want[k] || out(k) || seen[k]; });
+  }
+  while (U.length || P.length){
+    var best = -1, bs = -1; U.forEach(function(i){ if (!okWithout(i)) return; var sc = (N[i].b === last ? 1000 : (10 - N[i].b) * 10) + (dist(N[i].b)[i] || 0) / 100; if (sc > bs){ bs = sc; best = i; } });
+    if (best >= 0){ U.splice(U.indexOf(best), 1); on[best] = false; pts += N[best].cost; last = N[best].b; steps.push([best, 0]); continue; }
+    var waiting = P.some(function(i){ return temp.indexOf(i) < 0; });   /* temporary tiles come back last */
+    bs = -1; P.forEach(function(i){ if (waiting && temp.indexOf(i) >= 0) return; if (N[i].cost > pts || !N[i].adj.some(function(y){ return on[y]; })) return;
+      on[i] = true; var frees = U.some(function(u){ return N[u].b === N[i].b && okWithout(u); }); on[i] = false;
+      var sc = (frees ? 5000 : temp.indexOf(i) >= 0 ? -5000 : U.some(function(u){ return N[u].b === N[i].b; }) ? 2000 : 0) + (N[i].b === last ? 100 : (10 - N[i].b)) ; if (best < 0 || sc > bs){ bs = sc; best = i; } });
+    if (best < 0){  /* no points for the new bridge: unspec an edge tile that stays, and pick it again later */
+      var t = -1, ts = -1; N.forEach(function(n, i){ if (n.st || !on[i] || U.indexOf(i) >= 0 || temp.indexOf(i) >= 0 || !want[i] || !okWithout(i) || !spareInEnd(i)) return;
+        if (P.some(function(q){ return N[q].adj.indexOf(i) >= 0; })) return; var sc = (n.b === last ? 2 : 1) / n.cost; if (sc > ts){ ts = sc; t = i; } });
+      if (t < 0 || temp.length > 8) return {steps: steps, ok: false, left: U.length + P.length, temp: temp};
+      temp.push(t); on[t] = false; pts += N[t].cost; steps.push([t, 0]); P.push(t); last = N[t].b; continue;
+    }
+    P.splice(P.indexOf(best), 1); on[best] = true; pts -= N[best].cost; last = N[best].b; steps.push([best, 1]);
+  }
+  return {steps: steps, ok: true, left: 0, temp: temp};
 }
 /* DVOPT-END */
 var dvPlanCache = {}, dvShowPlan = true;
@@ -1685,26 +1736,19 @@ function dvSpare(c, boards){  /* unassigned points: most ever spent (hourly job)
 function dvPassShare(cls){  /* skill -> share of board tiles alts of this class opened (0..1) */
   var m = {}, t = dvShare && dvShare.cls && dvShare.cls[cls]; if (t) for (var k in t) if (t[k][1]) m[k] = t[k][0] / t[k][1]; return m;
 }
+var dvPlanMode = "few"; try { if (localStorage.getItem("myth-builder:dvmode") === "best") dvPlanMode = "best"; } catch (e) {}
 function dvPlan(c, g, boards){
   dvLoadShare();
-  var key = (c._id || c.name) + "|" + boards.map(function(b){ return b.at; }).join(",") + "|" + (g.at || "") + "|" + (dvShare ? dvShare.at : "") + "|" + (c.dvMax || 0);
-  if (!dvPlanCache[key]){ try { dvPlanCache[key] = dvOptimise(boards, g.skills || [], {passive: dvPassShare(c.cls), free: dvSpare(c, boards)}); } catch (e) { dvPlanCache[key] = {err: String(e)}; } }
+  var rid = c._id || c.name, pa = dvAll && dvAll.chars && dvAll.chars[rid], ps = dvPassShare(c.cls), free = dvSpare(c, boards);
+  var exact = !!(pa && pa.fp && pa.fp === dvFingerprint(boards, g.skills || [], ps, free) && pa[dvPlanMode]);
+  var key = rid + "|" + boards.map(function(b){ return b.at; }).join(",") + "|" + (g.at || "") + "|" + (dvShare ? dvShare.at : "") + "|" + (c.dvMax || 0) + "|" + (exact ? dvPlanMode + pa.fp : "search");
+  if (!dvPlanCache[key]){ try { dvPlanCache[key] = dvOptimise(boards, g.skills || [], {passive: ps, free: free, plan: exact ? pa[dvPlanMode] : null}); dvPlanCache[key].exact = exact; } catch (e) { dvPlanCache[key] = {err: String(e)}; } }
   var r = dvPlanCache[key]; if (r.err || !r.nodes) return null;
-  if (!r.mark){  /* per board: tile index -> "u" (unspec) or "p" (pick) */
-    r.mark = boards.map(function(){ return {}; }); var off = [], o = 0; boards.forEach(function(b, i){ off[i] = o; o += (b.t || []).length; }); r.off = function(b){ return off[b]; };
-    /* click order that keeps every board connected to Start at each step: unspec the tile farthest from Start first,
-       then pick from the inside out. r.step[board][tile] = number shown in the ring. */
-    var N = r.nodes, on = N.map(function(n){ return n.open0 || n.st; }), U = r.unspec.slice(), P = r.pick.slice();
-    r.step = boards.map(function(){ return {}; }); var cntB = boards.map(function(){ return 0; });
-    var dist = function(b){ var d = {}, q = [], s0 = -1; N.forEach(function(n, i){ if (n.b === b && n.st) s0 = i; }); d[s0] = 0; q.push(s0);
-      for (var h = 0; h < q.length; h++){ var x = q[h]; N[x].adj.forEach(function(y){ if (on[y] && d[y] == null){ d[y] = d[x] + 1; q.push(y); } }); } return d; };
-    while (U.length){ var bb = N[U[0]].b, dd = dist(bb), bi = 0;
-      U.forEach(function(i, k){ if (N[i].b === bb && (dd[i] || 0) > (dd[U[bi]] || 0)) bi = k; });
-      var x = U.splice(bi, 1)[0]; on[x] = false; r.step[bb][x - off[bb]] = ++cntB[bb]; }
-    var guard = 0;
-    while (P.length && guard++ < 999){ var k2 = -1;
-      P.forEach(function(i, k){ if (k2 < 0 && N[i].adj.some(function(y){ return on[y]; })) k2 = k; });
-      if (k2 < 0) break; var y2 = P.splice(k2, 1)[0]; on[y2] = true; r.step[N[y2].b][y2 - off[N[y2].b]] = ++cntB[N[y2].b]; }
+  if (!r.mark){  /* per board: tile index -> "u" (unspec) or "p" (pick); r.step = number shown in the ring, one order over all boards */
+    r.mark = boards.map(function(){ return {}; }); r.step = boards.map(function(){ return {}; });
+    var off = [], o = 0; boards.forEach(function(b, i){ off[i] = o; o += (b.t || []).length; }); r.off = function(b){ return off[b]; };
+    r.seq = dvSequence(r.nodes, r.unspec, r.pick, r.spare);
+    r.seq.steps.forEach(function(x, k){ var n = r.nodes[x[0]]; var q = x[0] - off[n.b]; r.step[n.b][q] = r.step[n.b][q] ? r.step[n.b][q] + "+" + (k + 1) : String(k + 1); if ((r.seq.temp || []).indexOf(x[0]) >= 0) r.mark[n.b][q] = "t"; });
     r.unspec.forEach(function(i){ var n = r.nodes[i]; r.mark[n.b][i - off[n.b]] = "u"; });
     r.pick.forEach(function(i){ var n = r.nodes[i]; r.mark[n.b][i - off[n.b]] = "p"; });
     r.pts = function(list){ var p = 0; list.forEach(function(i){ p += r.nodes[i].cost; }); return p; };
@@ -1717,6 +1761,12 @@ function dvPlanBlock(r, boards, icons, cls, rid){
   try { if (dvAll && dvAll.at) chk = '<div class="dvinfo" style="margin:0 0 6px">Checked every hour (boards re-read every 6 h, skill levels from cards and gear hourly)' + (pa && pa.since ? ' · this suggestion since ' + new Date(pa.since).toLocaleString("en-GB", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : '') + '</div>'; } catch (e) {}
   var ps = dvPassShare(cls);
   var tf = function(list){ var t = []; list.forEach(function(i){ var n = r.nodes[i]; t.push(boards[n.b].t[i - r.off(n.b)]); }); return t; };
+  if (pa && pa.val && pa.few && pa.best && r.exact){
+    var nt = function(l){ return l.reduce(function(a, x){ return a + x.length; }, 0); }, fv = function(v){ return (Math.round(v*10)/10).toFixed(1); };
+    chk += '<div class="gmode dvmode"><button type="button" data-dvmode="few" class="' + (dvPlanMode === "few" ? "on" : "") + '">Few clicks · ' + nt(pa.few) + '</button><button type="button" data-dvmode="best" class="' + (dvPlanMode === "best" ? "on" : "") + '">Best board · ' + nt(pa.best) + '</button></div>'
+      + '<div class="dvinfo" style="margin:0 0 6px">Board value now ' + fv(pa.val[0]) + ' · few clicks ' + fv(pa.val[1]) + ' · best board ' + fv(pa.val[2]) + (pa.proven ? ' (proven best for these weights)' : ' (best found in the time limit)') + '</div>';
+  } else chk += '<div class="dvinfo" style="margin:0 0 6px;color:#e6b04a">Boards or skills changed since the last hourly solve: this is the quick in-page search. The exact plans return with the next update.</div>';
+  if (r.seq && !r.seq.ok) chk += '<div class="dvinfo" style="margin:0 0 6px;color:#e06c6c">No click order without a temporary detour for ' + r.seq.left + ' tiles (no number).</div>';
   if (r.spare) chk += '<div class="dvinfo" style="margin:0 0 6px;color:#e6b04a">' + r.spare + ' unassigned point' + (r.spare === 1 ? '' : 's') + ' included (most ever spent minus spent now)</div>';
   if (!r.unspec.length && !r.pick.length) return '<div class="dvplan"><h4><span>Suggested changes</span></h4>' + chk + '<div class="dvinfo">Nothing worth changing: the boards already hit the breakpoints the points allow.</div></div>';
   var lost = {}, got = {};
@@ -1738,7 +1788,7 @@ function dvPlanBlock(r, boards, icons, cls, rid){
   }).join("") + '</tbody></table>';
   var sk2 = Object.keys(stats).filter(function(k){ return Math.abs(stats[k]) > 0.001; }).sort(function(a, b){ var ra = {off: 0, def: 1, bad: 2}; return ra[dvClass(a)] - ra[dvClass(b)] || stats[b] - stats[a]; });
   if (sk2.length) h += '<div class="dvst" style="margin-top:8px">' + sk2.map(function(k){ var v = Math.round(stats[k] * 10) / 10, pct = /Speed|Boost|Reduction|Tolerance|Chance|Multi-hit Resist/.test(k); return '<span class="' + dvClass(k) + '">' + esc(k) + '</span><span>' + (v > 0 ? '+' : '') + v + (pct ? '%' : '') + '</span>'; }).join("") + '</div>';
-  h += '<div class="dvinfo">Red rings = unspec, green rings = pick (some green tiles are only the path to a better tile). Passives are weighed by how often alts of the class take them; Defiance is kept at 12. Follow the numbers on each board: red ones from the outside in, then green ones from the inside out, so the board stays connected to the middle after every click. Same points as now.</div></div>';
+  h += '<div class="dvinfo">Red rings = unspec, green rings = pick, yellow = unspec for a moment and pick again (two numbers; frees points for a new bridge) (some green tiles are only the path to a better tile). Passives are weighed by how often alts of the class take them; Defiance is kept at 12. Follow the numbers in order across all four boards: after every click each board stays connected to the middle and the points add up. Same points as now.</div></div>';
   return h;
 }
 /* ---- manual skill levels (bought with skill points, 1-10): level 2-4 cost 1 point each, 5-7 cost 2, 8-10 cost 4 (Aleks, 26 Nov) ----
@@ -1800,7 +1850,7 @@ function dvView(c, g){
   var plan = dvPlan(c, g, boards);
   var all = 0, html = '<div class="dvtabs">';
   boards.forEach(function(b, i){ var s = dvPts(b); all += s.pts;
-    var mu = 0, mp = 0; if (plan) for (var q in plan.mark[i]){ if (plan.mark[i][q] === "u") mu++; else mp++; }
+    var mu = 0, mp = 0; if (plan) for (var q in plan.mark[i]){ if (plan.mark[i][q] === "u") mu++; else if (plan.mark[i][q] === "p") mp++; }
     html += '<button type="button" class="dvtab' + (i === dvBoard ? ' on' : '') + '" data-dvb="' + i + '"><div><b>' + esc(b.n || ("Board " + (i + 1))) + '</b><small>' + s.pts + ' pts · ' + s.open + '/' + s.total + ' tiles' + (mu + mp ? ' · <span style="color:#ff7a7a">−' + mu + '</span> <span style="color:#5fe08a">+' + mp + '</span>' : '') + '</small></div></button>'; });
   html += '</div>';
   var fromB0 = {}; boards.forEach(function(bb){ (bb.t || []).forEach(function(n){ if (n[3] !== "k") return; var nm = (dvParse(n[5])[0] || [""])[0]; fromB0[nm] = fromB0[nm] || [0, 0]; fromB0[nm][1]++; if (n[4]) fromB0[nm][0]++; }); });

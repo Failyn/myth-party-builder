@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Solver for the Daevanion plans (the job still runs without it)
+        run: pip install -q highspy==1.16.0 || true
       - name: Fetch stats and write them to the database
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
