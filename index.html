@@ -43,10 +43,13 @@ button{cursor:pointer}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .topbar-in{max-width:1280px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .topbar h1{font-size:1.25rem;padding-bottom:9px}
-.tabs{display:flex;gap:2px 18px;flex-wrap:wrap}
-@media (max-width:620px){ .tabs{gap:0 12px} }
-.tabbtn{font-family:var(--mono);font-size:.8rem;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:8px 2px}
-.tabbtn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;background:color-mix(in srgb,var(--surface-2) 85%,transparent);border:1px solid var(--line);border-radius:12px;padding:4px}
+@media (max-width:620px){ .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%} .tabs::-webkit-scrollbar{display:none} .tabbtn{flex:none} }
+.tabbtn{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:.78rem;background:none;border:0;border-radius:8px;color:var(--muted);padding:7px 12px;cursor:pointer;transition:background .15s,color .15s}
+.tabbtn[hidden]{display:none}
+.tabbtn svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbtn:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.tabbtn.active{color:#0b1016;background:var(--accent);font-weight:600;box-shadow:0 4px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
 .lock{display:flex;gap:6px;align-items:center;padding-bottom:8px}
 .lock .on{color:var(--good);border-color:var(--good)}
 .stamp{margin-left:auto;font-family:var(--mono);font-size:.7rem;color:var(--muted);padding-bottom:10px}
@@ -331,6 +334,12 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dvsp .dvtbl td{white-space:normal}.dvsp .dvtbl td .bp{white-space:nowrap}
 .dvsp{border-color:color-mix(in srgb,#e6b04a 35%,var(--line));background:rgba(230,176,74,.04)}
 .mine .sheet-h{margin-bottom:12px}
+.bic{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
+.rboss{display:inline-block;width:22px;height:22px;flex:none;border-radius:50%;background-size:cover;background-position:center 18%;vertical-align:middle;margin-right:8px;border:1px solid color-mix(in srgb,var(--accent-2) 35%,var(--line));box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.rboss.rnone{background:radial-gradient(circle at 40% 35%,#3a4356,#1a1f2b)}
+.rd i .rboss{width:16px;height:16px;margin-right:5px}
+.rdun{white-space:nowrap}
+.rpm{display:inline-flex;align-items:center;gap:3px;margin-right:6px}.rpm .glyph{width:16px;height:16px}.rpm .glyph img{width:12px;height:12px}
 .mkcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .mkc{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
 .mkc h4,.mkadd h4,.mkset h4,.mkh{font-family:var(--mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:500}
@@ -592,15 +601,15 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
 <div class="topbar"><div class="topbar-in">
   <h1>Myth Party Builder</h1>
   <div class="tabs">
-    <button class="tabbtn active" type="button" data-tab="builder">Builder</button>
-    <button class="tabbtn" type="button" data-tab="energy">Energy</button>
-    <button class="tabbtn" type="button" data-tab="planner" hidden>Planner</button><!-- hidden for now (Aleks, 2026-11-01); remove "hidden" and allow "planner" in the tab restore below to bring it back -->
-    <button class="tabbtn" type="button" data-tab="progress">Progress</button>
-    <button class="tabbtn" type="button" data-tab="gear">Equipment</button>
-    <button class="tabbtn" type="button" data-tab="runs">Runs</button>
-    <button class="tabbtn" type="button" data-tab="ilplan" hidden>Ilvl plan</button><!-- hidden for now (Aleks, 2026-11-30); remove "hidden" and allow "ilplan" in the tab restore below to bring it back -->
-    <button class="tabbtn" type="button" data-tab="market">Market</button>
-    <button class="tabbtn" type="button" data-tab="mine" id="tab-mine" hidden>My tracker</button>
+    <button class="tabbtn active" type="button" data-tab="builder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1"/><circle cx="9.5" cy="7.5" r="3.5"/><path d="M21 19v-1a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8"/></svg>Builder</button>
+    <button class="tabbtn" type="button" data-tab="energy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Energy</button>
+    <button class="tabbtn" type="button" data-tab="planner" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Planner</button><!-- hidden for now (Aleks, 2026-11-01); remove "hidden" and allow "planner" in the tab restore below to bring it back -->
+    <button class="tabbtn" type="button" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progress</button>
+    <button class="tabbtn" type="button" data-tab="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Equipment</button>
+    <button class="tabbtn" type="button" data-tab="runs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>Runs</button>
+    <button class="tabbtn" type="button" data-tab="ilplan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ilvl plan</button><!-- hidden for now (Aleks, 2026-11-30); remove "hidden" and allow "ilplan" in the tab restore below to bring it back -->
+    <button class="tabbtn" type="button" data-tab="market"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M15.5 9.5a6 6 0 1 1-6 6"/></svg>Market</button>
+    <button class="tabbtn" type="button" data-tab="mine" id="tab-mine" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>My tracker</button>
   </div>
   <div class="lock"><button type="button" class="chipbtn" id="lockbtn">Unlock editing</button><span id="lockform" hidden><input class="pin wide" id="passin" type="password" autocomplete="off" placeholder="Passcode" aria-label="Group passcode"><button type="button" class="chipbtn" id="passgo">OK</button></span></div>
   <div class="stamp" id="stamp"></div>
@@ -1857,7 +1866,11 @@ function gearClick(slot){
 var runs = null, runsAt = 0, runsBusy = false, fetchRuns = null, runWeek = 0;
 var RUN_NAMES = {Fire_Temple: "Fire Temple", BakronIsland: "Vakron Sky Island", Urugugu_Canyon: "Urugugu Canyon", Draupnir: "Draupnir", Krao_Cave: "Krao Cave", KraoCave: "Krao Cave",
   FerociousHorn: "Ferocious Horn Den", Ferocious_Horn: "Ferocious Horn Den", FierceHornCave: "Ferocious Horn Den", DeusCenter: "Deus Research Base", Arkanis: "Shattered Arkanis"};
+var RUN_ART = [[/Horn/i, "horn"], [/Fire_Temple/i, "fire"], [/Bakron|Vakron/i, "vakron"], [/Urugugu/i, "urugugu"], [/Draupnir/i, "draupnir"], [/Krao/i, "krao"], [/Deus/i, "deus"], [/Arkanis/i, "arkanis"]];
+function runArt(ev){ for (var i = 0; i < RUN_ART.length; i++) if (RUN_ART[i][0].test(ev || "")) return RUN_ART[i][1]; return ""; }
+function runBoss(ev){ var k = runArt(ev); return k && ART.boss && ART.boss[k] ? '<span class="rboss boss-' + k + '" aria-hidden="true"></span>' : '<span class="rboss rnone" aria-hidden="true"></span>'; }
 function runInfo(ev){
+  if (/^ErosionPurifier/i.test(ev || "")) return {name: "Event raid", kind: "Other"};   /* the Saturday raid event (Korrodid, from 25 Nov) */
   var m = /^(.*?)_(Normal|Hard)$/.exec(ev || ""), t = /^(.*?)_G_0*(\d+)$/.exec(ev || "");
   if (m) return {name: (RUN_NAMES[m[1]] || m[1].replace(/_/g, " ")) + (m[2] === "Hard" ? " · Hard" : ""), kind: "Conquest"};
   if (t) return {name: (RUN_NAMES[t[1]] || t[1].replace(/_/g, " ")) + " · " + t[2], kind: "Transcendence"};
@@ -1879,7 +1892,7 @@ function renderRuns(){
   var per = {}, kinds = {Conquest: 0, Transcendence: 0, Other: 0}, secs = 0;
   wk.forEach(function(r){
     var inf = runInfo(r.ev); kinds[inf.kind]++; secs += +r.secs || 0;
-    (r.party || []).forEach(function(n){ if (!roster[n]) return; var p = per[n] = per[n] || {n: 0, d: {}}; p.n++; p.d[inf.name] = (p.d[inf.name] || 0) + 1; });
+    (r.party || []).forEach(function(n){ if (!roster[n]) return; var p = per[n] = per[n] || {n: 0, d: {}, k: {}}; p.n++; p.d[inf.name] = (p.d[inf.name] || 0) + 1; p.k[inf.name] = r.ev; });
   });
   var oldest = runs.length ? runs[runs.length - 1].at : Date.now();
   var label = runWeek === 0 ? "This week" : runWeek === 1 ? "Last week" : runWeek + " weeks ago";
@@ -1894,16 +1907,16 @@ function renderRuns(){
     html += '<div class="pgroup"><div class="pname">' + esc(pl) + '<small>' + groups[pl].reduce(function(a, c){ return a + per[c.name].n; }, 0) + ' runs</small></div>';
     groups[pl].forEach(function(c){
       var p = per[c.name], d = Object.keys(p.d).sort(function(a, b){ return p.d[b] - p.d[a]; });
-      html += '<div class="rrow">' + glyph(c.cls, true) + '<span class="rn">' + esc(c.name) + '</span><b class="rc">' + p.n + '</b><span class="rd">' + d.map(function(k){ return '<i>' + esc(k) + ' <b>×' + p.d[k] + '</b></i>'; }).join("") + '</span></div>';
+      html += '<div class="rrow">' + glyph(c.cls, true) + '<span class="rn">' + esc(c.name) + '</span><b class="rc">' + p.n + '</b><span class="rd">' + d.map(function(k){ return '<i>' + runBoss(p.k[k]) + esc(k) + ' <b>×' + p.d[k] + '</b></i>'; }).join("") + '</span></div>';
     });
     html += '</div>';
   });
   html += '</div></div><div><p class="col-h">Run log</p><div class="etable-wrap"><table class="etable rlog"><thead><tr><th>When</th><th>Dungeon</th><th>Clear</th><th>Party</th></tr></thead><tbody>';
   wk.forEach(function(r){
     var inf = runInfo(r.ev);
-    html += '<tr><td class="mono">' + dstr(r.at/60000, true) + '</td><td>' + esc(inf.name) + '</td><td class="mono">' + mmss(r.secs) + '</td><td class="rparty">'
+    html += '<tr><td class="mono">' + dstr(r.at/60000, true) + '</td><td class="rdun">' + runBoss(r.ev) + esc(inf.name) + '</td><td class="mono">' + mmss(r.secs) + '</td><td class="rparty">'
       + (function(){ var ours = (r.party || []).filter(function(n){ return roster[n]; }).sort(function(a, b){ return rank[a] - rank[b]; }), rest = (r.party || []).filter(function(n){ return !roster[n]; });
-          return ours.map(function(n){ return '<b>' + esc(n) + '</b>'; }).join(" ") + (rest.length ? ' <span title="Not in the static: ' + esc(rest.join(", ")) + '">+' + rest.length + (rest.length === 1 ? ' other' : ' others') + '</span>' : ''); })() + '</td></tr>';  /* only static members by name */
+          return ours.map(function(n){ return '<b class="rpm">' + glyph(roster[n].cls, true) + esc(n) + '</b>'; }).join(" ") + (rest.length ? ' <span title="Not in the static: ' + esc(rest.join(", ")) + '">+' + rest.length + (rest.length === 1 ? ' other' : ' others') + '</span>' : ''); })() + '</td></tr>';  /* only static members by name */
   });
   el.innerHTML = html + '</tbody></table></div></div></div>';
 }
@@ -2090,6 +2103,16 @@ var BAG_COLS = [["930100017", "Nightmare (Phantasmal)"], ["930100003", "Abyss Po
   ["930100011", "Shugo Coins"], ["930100013", "PvP Medals"], ["630900003", "Hidden Cube Keys"], ["930100019", "Season Coins"], ["930100024", "Daeva Coins"]];  /* Kinah (930100001) not wanted (Aleks); Daeva Coins = Daeva Pass shop coins */
 var BAG_EXPIRE = {"930100024": 1, "930100019": 1};  /* hourglass items: expire when Season 2 starts (16 Dec 2026, Aleks) */
 var SC_ID = "930100019";
+var BAG_ICON = {  /* small drawn icons for the currency columns (no official icons for these ids) */
+  "930100017": '<circle cx="12" cy="12" r="8" fill="#8b5cf6"/><circle cx="9.5" cy="9.5" r="2.5" fill="#d8c7ff"/>',
+  "930100003": '<circle cx="12" cy="12" r="8" fill="#2f7fd6"/><path d="M12 6l1.8 4.2L18 12l-4.2 1.8L12 18l-1.8-4.2L6 12l4.2-1.8z" fill="#cfe6ff"/>',
+  "930100023": '<path d="M12 3l7 6-7 12-7-12z" fill="#e8eef6"/><path d="M5 9h14l-7 12z" fill="#b7c3d1"/>',
+  "930100011": '<circle cx="12" cy="12" r="8" fill="#e6b04a"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#7a5512" stroke-width="1.6"/>',
+  "930100013": '<path d="M8 2h8l-2 6h-4z" fill="#d94f4f"/><circle cx="12" cy="15" r="6" fill="#c9a24a"/><circle cx="12" cy="15" r="3" fill="#f4dd96"/>',
+  "630900003": '<circle cx="8" cy="12" r="4.5" fill="none" stroke="#e6b04a" stroke-width="2.4"/><path d="M12 12h9M18 12v3M21 12v2" stroke="#e6b04a" stroke-width="2.4" fill="none"/>',
+  "930100019": '<circle cx="12" cy="12" r="8" fill="#d8a838"/><path d="M12 7c-2 2.5-2 7.5 0 10 2-2.5 2-7.5 0-10z" fill="#fff3c4"/>',
+  "930100024": '<path d="M12 13c-3-4-7-5-9-4 1 4 4 6 9 6 5 0 8-2 9-6-2-1-6 0-9 4z" fill="#9ad0ff"/><circle cx="12" cy="13" r="2" fill="#fff"/>'};
+function bagIcon(id){ return BAG_ICON[id] ? '<svg class="bic" viewBox="0 0 24 24" aria-hidden="true">' + BAG_ICON[id] + '</svg>' : ''; }
 /* Abyss shop Stigma Shards: 4 steps of 50 per character, 10,000 / 15,000 / 20,000 / 25,000 Abyss each (Aleks's screenshot 25 Nov 2026) */
 var SS_STEPS = [10000, 15000, 20000, 25000], SS_PER = 50, ABYSS_ID = "930100003";
 function ssTip(n, abyss){ var x = ssInfo(n, abyss); return x.done ? x.txt : "step " + x.step + " · " + x.inStep + "/" + SS_PER + " · next " + x.price.toLocaleString("en-GB") + " Abyss" + (abyss != null ? (x.can ? " · can buy " + x.can + " now" : " · need " + (x.price - abyss).toLocaleString("en-GB") + " more") : ""); }
@@ -2153,7 +2176,7 @@ function renderMine(){
   html += '</tbody></table></div><p class="pnote">Stigmas = levelled stigmas, highest first (hover for names), and Daevanion = points on the four main boards: both update hourly. Stigma shards = how many you bought in each shop (hover the Abyss one for the step and the next price).</p>';
   /* 2) currencies and bag, from Questlog */
   html += '<h3 class="mh">Currencies &amp; bag <span class="when">' + (bagAt ? 'from Questlog · updated ' + when(bagAt) : 'nothing uploaded yet') + '</span></h3><div class="etable-wrap"><table class="etable mtable mbag"><colgroup><col class="cn">' + BAG_COLS.map(function(){ return '<col>'; }).join("") + '</colgroup><thead><tr><th>Character</th>'
-    + BAG_COLS.map(function(b){ return '<th class="bagc' + (BAG_EXPIRE[b[0]] ? ' exp' : '') + '" title="Questlog item ' + b[0] + (BAG_EXPIRE[b[0]] ? ' · expires when Season 2 starts (16 Dec)' : '') + '">' + (BAG_EXPIRE[b[0]] ? '⌛ ' : '') + esc(b[1]) + (BAG_EXPIRE[b[0]] ? '<br><span class="expn">expires 16 Dec</span>' : '') + '</th>'; }).join("") + '</tr></thead><tbody>';
+    + BAG_COLS.map(function(b){ return '<th class="bagc' + (BAG_EXPIRE[b[0]] ? ' exp' : '') + '" title="Questlog item ' + b[0] + (BAG_EXPIRE[b[0]] ? ' · expires when Season 2 starts (16 Dec)' : '') + '">' + (BAG_EXPIRE[b[0]] ? '⌛ ' : '') + bagIcon(b[0]) + esc(b[1]) + (BAG_EXPIRE[b[0]] ? '<br><span class="expn">expires 16 Dec</span>' : '') + '</th>'; }).join("") + '</tr></thead><tbody>';
   var tot = {};
   list.forEach(function(c){
     var bg = bags[c.name];
