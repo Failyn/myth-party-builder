@@ -598,7 +598,7 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
     <button class="tabbtn" type="button" data-tab="progress">Progress</button>
     <button class="tabbtn" type="button" data-tab="gear">Equipment</button>
     <button class="tabbtn" type="button" data-tab="runs">Runs</button>
-    <button class="tabbtn" type="button" data-tab="ilplan">Ilvl plan</button>
+    <button class="tabbtn" type="button" data-tab="ilplan" hidden>Ilvl plan</button><!-- hidden for now (Aleks, 2026-11-30); remove "hidden" and allow "ilplan" in the tab restore below to bring it back -->
     <button class="tabbtn" type="button" data-tab="market">Market</button>
     <button class="tabbtn" type="button" data-tab="mine" id="tab-mine" hidden>My tracker</button>
   </div>
@@ -2310,7 +2310,7 @@ function setTab(name){
   if (name === "gear") renderGear();
   try { localStorage.setItem("myth-builder:tab", name); } catch (e) {}
 }
-try { var t0 = localStorage.getItem("myth-builder:tab"); if (t0 === "energy" || t0 === "progress" || t0 === "gear" || t0 === "runs" || t0 === "ilplan" || t0 === "market") setTab(t0); } catch (e) {}
+try { var t0 = localStorage.getItem("myth-builder:tab"); if (t0 === "energy" || t0 === "progress" || t0 === "gear" || t0 === "runs" || t0 === "market") setTab(t0); } catch (e) {}
 
 /* ---- boot ---- */
 renderBuilder(); renderEnergy(); renderClock();
