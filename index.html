@@ -1565,12 +1565,16 @@ function dvOptimise(boards, skills, opts){
   }
   /* cheapest path (closed nodes) from the open area to every closed node */
   function paths(limit){  /* tile costs are 1-4, so a bucket queue capped at the budget is enough */
-    var n = N.length, dist = new Array(n), prev = new Array(n), B = [];
-    for (var i = 0; i < n; i++){ dist[i] = Infinity; prev[i] = -1; }
-    for (i = 0; i < n; i++){ if (!open[i]) continue; var a = N[i].adj; for (var k = 0; k < a.length; k++){ var j = a[k]; if (!open[j] && N[j].cost < dist[j] && N[j].cost <= limit){ dist[j] = N[j].cost; (B[dist[j]] = B[dist[j]] || []).push(j); } } }
+    /* routes that cost the same go to the more valuable one (HP before Crit Hit Resist) */
+    var n = N.length, dist = new Array(n), prev = new Array(n), val = new Array(n), B = [];
+    for (var i = 0; i < n; i++){ dist[i] = Infinity; prev[i] = -1; val[i] = -Infinity; }
+    var worth = function(y){ var m = N[y]; return m.sv + (m.open0 ? DVO_CHANGE : -DVO_CHANGE) + (m.sk ? sval(m.sk, cnt[m.sk] + 1) - sval(m.sk, cnt[m.sk]) : 0); };
+    for (i = 0; i < n; i++){ if (!open[i]) continue; var a = N[i].adj; for (var k = 0; k < a.length; k++){ var j = a[k]; if (!open[j] && N[j].cost < dist[j] && N[j].cost <= limit){ dist[j] = N[j].cost; val[j] = worth(j); (B[dist[j]] = B[dist[j]] || []).push(j); } } }
     for (var d = 0; d <= limit; d++){ var q = B[d]; if (!q) continue;
       for (var qi = 0; qi < q.length; qi++){ var x = q[qi]; if (dist[x] !== d) continue; var ax = N[x].adj;
-        for (k = 0; k < ax.length; k++){ var y = ax[k]; if (open[y]) continue; var nd = d + N[y].cost; if (nd <= limit && nd < dist[y]){ dist[y] = nd; prev[y] = x; (B[nd] = B[nd] || []).push(y); } } } }
+        for (k = 0; k < ax.length; k++){ var y = ax[k]; if (open[y]) continue; var nd = d + N[y].cost; if (nd > limit || nd > dist[y]) continue;
+          var nv = val[x] + worth(y); if (nd === dist[y]){ if (nv > val[y] + 1e-9){ val[y] = nv; prev[y] = x; } }
+          else { dist[y] = nd; val[y] = nv; prev[y] = x; (B[nd] = B[nd] || []).push(y); } } } }
     return function(t){ if (dist[t] === Infinity) return null; var p = []; for (var x = t; x !== -1; x = prev[x]) p.push(x); return p; };
   }
   /* best additions within a budget: single paths, or several paths to the same skill to reach its next breakpoint */
@@ -1623,6 +1627,28 @@ function dvOptimise(boards, skills, opts){
     }
     return free;
   }
+  /* last pass: every one-for-one swap on the same board that keeps it connected (also a bridge tile replaced by another route) */
+  function connected(b){
+    var seen = {}, q = [start[b]], c = 1; seen[start[b]] = 1;
+    while (q.length){ N[q.pop()].adj.forEach(function(y){ if (open[y] && !seen[y]){ seen[y] = 1; c++; q.push(y); } }); }
+    var tot = 0; N.forEach(function(n, i){ if (n.b === b && open[i]) tot++; }); return c === tot;
+  }
+  function polish(free){
+    for (var guard = 0; guard < 60; guard++){
+      var best = null;
+      N.forEach(function(x, i){ if (!open[i] || x.st) return;
+        var d1 = delta([i], -1); apply([i], false);
+        N.forEach(function(y, j){ if (open[j] || j === i || y.b !== x.b || y.cost > x.cost + free) return;
+          if (!y.adj.some(function(k){ return open[k]; })) return;
+          var g = d1 + delta([j], 1); if (g <= 0.05 || (best && g <= best.g)) return;
+          apply([j], true); if (connected(x.b)) best = {g: g, i: i, j: j}; apply([j], false); });
+        apply([i], true); });
+      if (!best) break;
+      apply([best.i], false); apply([best.j], true); free += N[best.i].cost - N[best.j].cost;
+    }
+    return free;
+  }
+  function settle(free){ for (var k = 0; k < 4; k++){ var s0 = score(); free = improve(free); free = polish(free); if (score() <= s0 + 0.05) break; } return free; }
   /* score of the current state: value minus the effort of every changed tile */
   function score(raw){
     var v = 0, ch = 0;
@@ -1636,10 +1662,10 @@ function dvOptimise(boards, skills, opts){
   var spare = Math.max(0, Math.round(+opts.free || 0));
   var budget = spare; N.forEach(function(n){ if (n.open0) budget += n.cost; });
   /* 1) improve today's boards step by step, spending the unassigned points too */
-  var v0raw = score(true), freeA = improve(spare), A = snap(), scoreA = score(), rawA = score(true);
+  var v0raw = score(true), freeA = settle(spare), A = snap(), scoreA = score(), rawA = score(true);
   /* 2) rebuild every board from Start with the same points, then improve: catches routes that waste points */
   N.forEach(function(n, i){ if (open[i] !== n.st) apply([i], n.st); });
-  bestAdds(budget, 600); var freeB = improve(budget - (function(){ var c = 0; N.forEach(function(n, i){ if (open[i]) c += n.cost; }); return c; })());
+  bestAdds(budget, 600); var freeB = settle(budget - (function(){ var c = 0; N.forEach(function(n, i){ if (open[i]) c += n.cost; }); return c; })());
   var scoreB = score(), rawB = score(true), rebuilt = scoreB > scoreA + 0.5;
   if (!rebuilt) load(A);
   var free = rebuilt ? freeB : freeA;
