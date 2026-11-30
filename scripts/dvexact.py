@@ -6,7 +6,7 @@ skill valued by its total level, so the solver chooses which board supplies a le
 import json, sys, highspy
 
 LIMIT = 40      # seconds per plan
-TIE = 0.01      # "best board": among equally good boards, the one with the fewest clicks
+TIE = 0.04      # "best board": a click must be worth it, so tiny shuffles (MP for Crit Resist, Defense for HP) are left alone
 
 
 def solve(m, pen):

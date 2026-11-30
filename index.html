@@ -1517,13 +1517,16 @@ function dvPts(b){ var p = 0, o = 0, n = 0; (b.t || []).forEach(function(x){ if 
    8/12/16/20 (16 is the big one), a little per level past 20; off-bar actives (stagger skills, Defiance) count 0;
    passives small per level; offensive stats first, MP/Defense/Multi-hit Resist about nothing. */
 var DVO_BP = [[8, 3], [12, 6], [16, 14], [20, 8]], DVO_OVER20 = 1.5, DVO_PASSIVE = 0.5;
-var DVO_STAT = {"Attack Bonus": 1, "Critical Hit": 0.9, "HP": 0.4, "Defense Bonus": 0.35, "Critical Hit Resist": 0.05, "MP": 0,  /* Aleks: Defense works in PvE, Crit Hit Resist does not */
+var DVO_STAT = {"Attack Bonus": 1, "Critical Hit": 0.9, "HP": 0.4, "Defense Bonus": 0.35, "MP": 0.05, "Critical Hit Resist": 0,  /* Aleks: Defense works in PvE, Crit Hit Resist does not */
   "Combat Speed": 6, "Damage Boost": 6, "Cooldown Reduction": 5, "Critical Damage Boost": 5, "Multi-hit Chance": 4,
   "Damage Tolerance": 5, "Critical Damage Tolerance": 0.2, "Multi-hit Resist": 0.1};  /* Aleks: Damage Tolerance is one of the best defensive tiles; Crit Damage Tolerance and Multi-hit Resist don't matter in PvE */
 var DVO_COST = {w: 1, g: 2, b: 3, o: 4}, DVO_CHANGE = 0.3;  /* effort per tile changed, so tiny reshuffles are not suggested */
 var DVO_DEFIANCE = 4;  /* Defiance: a CC break, worth having at 12 even off the bar, nothing past it (Aleks 2026-11-25) */
 /* passives: worth per level = 0.1 + 1.9 x (share)^2, share = how often players (alts, mains have points for everything) of the class put board tiles into it (opts.passive[name] = 0..1) */
+/* Aleks 30 Nov: no PvE use / low, fine as a connecting node only (worth per level, instead of the pick rate) */
+var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lords' Benediction": 0.3};
 function dvoSkillVal(kind, eq, lv, name, pshare){
+  if (kind === "Passive" && DVO_LOW[name] != null) return DVO_LOW[name] * lv;
   if (kind === "Passive"){ var p = pshare == null ? 0.4 : pshare; return (0.3 + 2.0 * p * p) * lv; }
   if (name === "Defiance" && !eq) return lv >= 12 ? DVO_DEFIANCE : 0;
   if (kind !== "Active" || !eq) return 0;
@@ -1693,7 +1696,7 @@ function dvOptimise(boards, skills, opts){
 }
 /* same boards, skills, points and passive weights -> same text; a solved plan is only used while this matches */
 function dvFingerprint(boards, skills, passive, free){
-  var t = "v1|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
+  var t = JSON.stringify([DVO_STAT, DVO_LOW, DVO_BP, DVO_CHANGE, 2]) + "|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
     + "|" + (skills || []).map(function(k){ return k[0] + k[2] + (k[4] !== 0 ? "e" : ""); }).join(",")
     + "|" + Object.keys(passive || {}).sort().map(function(k){ return k + passive[k].toFixed(3); }).join(",");
   var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36);
