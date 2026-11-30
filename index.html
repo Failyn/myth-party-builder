@@ -1525,6 +1525,7 @@ var DVO_DEFIANCE = 4;  /* Defiance: a CC break, worth having at 12 even off the 
 /* passives: worth per level = 0.1 + 1.9 x (share)^2, share = how often players (alts, mains have points for everything) of the class put board tiles into it (opts.passive[name] = 0..1) */
 /* Aleks 30 Nov: no PvE use / low, fine as a connecting node only (worth per level, instead of the pick rate) */
 var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lords' Benediction": 0.3,
+  "Raging Spell": 0.65,  /* Chanter, only during stagger: fine when nothing better is left */
   "Survival Willpower": 0.9};  /* Aleks: low, but rather have it than not -> just above what its 2 points buy in HP tiles (0.8) */
 function dvoSkillVal(kind, eq, lv, name, pshare){
   if (kind === "Passive" && DVO_LOW[name] != null) return DVO_LOW[name] * lv;
