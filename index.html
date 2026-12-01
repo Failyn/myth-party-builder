@@ -2286,7 +2286,11 @@ function renderMine(){
    A2-Tracker's terms allow quoting single prices but not copying their data into another site). plan/market =
    {entries: [{at, ex: "world"|"server", quna, note}], fee, morph, taxW, taxS} ---- */
 var market = {entries: []};
-var MK_DEF = {fee: 350000, morph: 11000000, taxW: 20, taxS: 10};   /* fee: Aleks's memory (guides say ~2% of the price, bound Kinah); taxes: 20% world / 10% server since 25 Nov */
+var MK_DEF = {feeRate: 100, morph: 11000000, taxW: 20, taxS: 10};   /* listing fee = 100 Kinah per Quna of the listed price (Aleks in game, 1 Dec: 2,739 Quna -> 273,900 Kinah); taxes: 20% world / 10% server since 25 Nov */
+function mkCost(quna){ return mkCfg("morph") + mkCfg("feeRate") * quna; }   /* Kinah put into one chest listed at this price */
+function mkBreakEven(ex, val, quna){  /* chest price P where P*(1-tax)/quna*val = morph + feeRate*P; null when no price is enough */
+  var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), k = (1 - tax / 100) * val / quna - mkCfg("feeRate"); return k > 0 ? mkCfg("morph") / k : null;
+}
 /* purchases bought with Quna, valued in Kinah: {name, quna, items: [[name, qty, kinah each]]} (Aleks 29 Nov: energy at the best
    runnable cube, 480k per 40 energy; Unknown Fissure ~400k per ticket; Nightmare/resurrection/scrolls/pass coins = bonus, 0) */
 var MK_PURCHASES = [{name: "Daeva Pass Premium · Prelude to Flight (per character)", quna: 1000, items: [
@@ -2321,16 +2325,15 @@ function mkScenario(p, val){  /* return on one chest at several chest prices, wo
   var fmt = function(v, d){ return (+v || 0).toLocaleString("en-GB", {maximumFractionDigits: d || 0}); };
   var mv = function(v){ return v >= 1e6 ? fmt(v / 1e6, 1) + 'M' : fmt(v); };
   if (!(p.quna > 0) || !(val > 0)) return '';
-  var cost = mkCfg("morph") + mkCfg("fee");
-  var cell = function(price, ex){ var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), net = price * (1 - tax / 100), n = net / p.quna, back = n * val, pct = (back / cost - 1) * 100;
+  var cell = function(price, ex){ var cost = mkCost(price), tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), net = price * (1 - tax / 100), n = net / p.quna, back = n * val, pct = (back / cost - 1) * 100;
     return '<td class="n r">' + fmt(net) + '</td><td class="n r">' + fmt(n, 2) + '</td><td class="n r">' + mv(back) + '</td><td class="n r"><b class="' + (pct >= 0 ? 'okv' : 'badv') + '">' + (pct >= 0 ? '+' : '') + fmt(pct) + '%</b></td>'; };
-  var be = function(ex){ var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"); return cost * p.quna / val / (1 - tax / 100); };
+  var be = function(ex){ var v = mkBreakEven(ex, val, p.quna); return v == null ? 'never pays off' : 'chest at <b>' + fmt(Math.ceil(v)) + '</b> Quna'; };
   var rows = [3000, 2000, 1000, "c"].map(function(x){ var price = x === "c" ? mkCustom : x;
     return '<tr><td>' + (x === "c" ? '<input class="einput mkpv" id="mkcust" value="' + mkCustom + '" aria-label="Custom chest price in Quna"> <span class="mut">custom</span>' : fmt(x)) + '</td>' + cell(price, "world") + cell(price, "server") + '</tr>'; }).join("");
   return '<table class="dvtbl mkpt mksc"><thead><tr><th rowspan="2">Chest price (Quna)</th><th colspan="4" class="grp">World exchange · ' + mkCfg("taxW") + '% tax</th><th colspan="4" class="grp">Server exchange · ' + mkCfg("taxS") + '% tax</th></tr>'
     + '<tr><th class="r">Net Quna</th><th class="r">× purchase</th><th class="r">Value back</th><th class="r">Return</th><th class="r">Net Quna</th><th class="r">× purchase</th><th class="r">Value back</th><th class="r">Return</th></tr></thead><tbody>' + rows
-    + '<tr class="mkbe"><td>Break-even</td><td colspan="4" class="r">chest at <b>' + fmt(be("world")) + '</b> Quna</td><td colspan="4" class="r">chest at <b>' + fmt(be("server")) + '</b> Quna</td></tr></tbody></table>'
-    + '<div class="mut" style="margin-top:4px">One chest = ' + fmt(cost) + ' Kinah in (morph + listing fee). Return = value of what the Quna buys ÷ Kinah put in, minus 1. Below the break-even chest price, buying this with chest Quna loses value.</div>';
+    + '<tr class="mkbe"><td>Break-even</td><td colspan="4" class="r">' + be("world") + '</td><td colspan="4" class="r">' + be("server") + '</td></tr></tbody></table>'
+    + '<div class="mut" style="margin-top:4px">One chest = ' + fmt(mkCfg("morph")) + ' Kinah to morph + ' + fmt(mkCfg("feeRate")) + ' Kinah listing fee per Quna of its price. Return = value of what the Quna buys ÷ Kinah put in, minus 1. Below the break-even chest price, buying this with chest Quna loses value.</div>';
 }
 function mkPurchaseBlock(){
   var ps = mkPurchases(), best = mkBestKpq(), fmt = function(v, d){ return (+v || 0).toLocaleString("en-GB", {maximumFractionDigits: d || 0}); };
@@ -2340,7 +2343,7 @@ function mkPurchaseBlock(){
     var val = p.items.reduce(function(a, it){ return a + (+it[1] || 0) * (+it[2] || 0); }, 0);
     var cost = best ? p.quna * best.kpq : null, ratio = cost ? val / cost : null;
     /* break-even: the world-exchange chest price at which the Quna costs exactly what the contents are worth */
-    var be = p.quna > 0 && val > 0 ? (mkCfg("morph") + mkCfg("fee")) / (val / p.quna) / (1 - mkCfg("taxW") / 100) : null;
+    var be = p.quna > 0 && val > 0 ? mkBreakEven("world", val, p.quna) : null;
     var ed = unlocked;
     h += '<div class="mkc mkp"><div class="mkph">' + (ed ? '<input class="einput mkpn" data-mkp="' + pi + '|name" value="' + esc(p.name) + '" aria-label="Purchase name">' : '<b>' + esc(p.name) + '</b>')
       + '<span>' + (ed ? '<input class="einput mkpq" data-mkp="' + pi + '|quna" value="' + p.quna + '" aria-label="Cost in Quna">' : fmt(p.quna)) + ' Quna</span>' + (ed ? '<button type="button" class="chipbtn" data-mkpa="delp|' + pi + '" aria-label="Remove purchase">×</button>' : '') + '</div>'
@@ -2351,7 +2354,7 @@ function mkPurchaseBlock(){
       + '</tbody></table>' + (ed ? '<button type="button" class="chipbtn" data-mkpa="addi|' + pi + '">+ item</button>' : '')
       + '<div class="mkl" style="margin-top:8px"><span>Contents worth</span><b>' + mv(val) + ' Kinah</b>'
       + (cost ? '<span>Cost (' + fmt(p.quna) + ' Quna at ' + fmt(best.kpq) + ' Kinah per Quna, ' + best.ex + ')</span><b>' + mv(cost) + ' Kinah</b><span>Value per Kinah spent</span><b class="' + (ratio >= 1 ? 'okv' : 'badv') + '">' + fmt(ratio, 1) + '×</b>' : '<span class="mut">Add a chest price above to convert the Quna cost</span><b></b>')
-      + (be ? '<span>Worth it while chests sell above</span><b>' + fmt(be) + ' Quna (world)</b>' : '') + '</div>'
+      + (be ? '<span>Worth it while chests sell above</span><b>' + fmt(Math.ceil(be)) + ' Quna (world)</b>' : '') + '</div>'
       + mkScenario(p, val)
       + (cost && p.quna > 0 ? (function(){ var c0 = mkCalc(best.ex, best.quna), n = c0.net / p.quna, back = n * val, pct = (back / c0.cost - 1) * 100;
           return '<div class="mkcycle">One chest: <b>' + fmt(c0.cost) + '</b> Kinah in → <b>' + fmt(c0.net) + '</b> Quna net (' + best.ex + ') → <b>' + fmt(n, 2) + '</b> × this purchase → <b>' + mv(back) + '</b> Kinah of value back · return <b class="' + (pct >= 0 ? 'okv' : 'badv') + '">' + (pct >= 0 ? '+' : '') + fmt(pct) + '%</b></div>'; })() : '')
@@ -2363,7 +2366,7 @@ function mkPurchaseBlock(){
 }
 function mkCfg(k){ return market && market[k] != null ? +market[k] : MK_DEF[k]; }
 function mkCalc(ex, quna){
-  var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), net = quna * (1 - tax / 100), cost = mkCfg("morph") + mkCfg("fee");
+  var tax = ex === "server" ? mkCfg("taxS") : mkCfg("taxW"), net = quna * (1 - tax / 100), cost = mkCost(quna);
   return {tax: tax, net: net, cost: cost, kpq: net > 0 ? cost / net : 0, qpm: cost > 0 ? net / (cost / 1e6) : 0};
 }
 function mkSave(){ if (!unlocked){ askPass(); return false; } market.at = Date.now(); if (db) db.doc("plan/market").set(market).then(function(){}, failWrite); return true; }
@@ -2394,12 +2397,12 @@ function renderMarket(){
     + '<div class="mkadd"><h4>Add a price</h4><div class="mkrow"><select id="mkex" class="einput" aria-label="Exchange"><option value="world">World exchange</option><option value="server">Server exchange</option></select>'
     + '<input id="mkq" class="einput" type="text" inputmode="numeric" placeholder="Quna per chest" aria-label="Chest price in Quna"><input id="mknote" class="einput" type="text" maxlength="60" placeholder="Note (e.g. lowest ask, seen in game)" aria-label="Note">'
     + '<button type="button" class="ebtn" data-mkadd="1">Add</button></div></div>'
-    + '<div class="mkset"><h4>Costs</h4><label>Morph cost (Kinah) <input class="einput" data-mkset="morph" value="' + mkCfg("morph") + '"></label><label>Listing fee (Kinah) <input class="einput" data-mkset="fee" value="' + mkCfg("fee") + '"></label>'
+    + '<div class="mkset"><h4>Costs</h4><label>Morph cost (Kinah) <input class="einput" data-mkset="morph" value="' + mkCfg("morph") + '"></label><label>Listing fee (Kinah per Quna) <input class="einput" data-mkset="feeRate" value="' + mkCfg("feeRate") + '"></label>'
     + '<label>World tax % <input class="einput" data-mkset="taxW" value="' + mkCfg("taxW") + '"></label><label>Server tax % <input class="einput" data-mkset="taxS" value="' + mkCfg("taxS") + '"></label></div>';
   html += mkPurchaseBlock();
   html += '<h4 class="mkh">History</h4>' + (es.length ? '<div class="etable-wrap"><table class="etable mtable"><thead><tr><th>When</th><th>Exchange</th><th class="r">Listed (Quna)</th><th class="r">Net after tax</th><th class="r">Kinah per Quna</th><th>Note</th><th></th></tr></thead><tbody>'
     + es.map(function(e){ var c = mkCalc(e.ex, e.quna); return '<tr><td>' + esc(when(e.at)) + '</td><td>' + (e.ex === "server" ? "Server" : "World") + '</td><td class="n r">' + fmt(e.quna) + '</td><td class="n r">' + fmt(c.net) + '</td><td class="n r">' + fmt(c.kpq) + '</td><td>' + esc(e.note || '') + '</td><td>' + (unlocked ? '<button type="button" class="chipbtn" data-mkdel="' + e.at + '" aria-label="Remove">×</button>' : '') + '</td></tr>'; }).join("") + '</tbody></table></div>' : '<div class="empty-state">No prices yet. Add the first one above.</div>')
-    + '<p class="pnote">One Kinah chest holds 10,000,000 Kinah and costs ' + fmt(mkCfg("morph")) + ' Kinah to make; the listing fee (' + fmt(mkCfg("fee")) + ' Kinah, paid when listing, not refunded) is added to the cost. Net = listed price minus the exchange tax. Prices are typed in by hand, one at a time, from the game or a price site; adding or removing needs the passcode. Guides put the listing fee at about 2% of the price in bound Kinah: check it on the listing screen and change it above.</p></div>';
+    + '<p class="pnote">One Kinah chest holds 10,000,000 Kinah and costs ' + fmt(mkCfg("morph")) + ' Kinah to make; the listing fee is ' + fmt(mkCfg("feeRate")) + ' Kinah per Quna of the listed price (2,739 Quna = 273,900 Kinah) and is added to the cost. Net = listed price minus the exchange tax. Prices are typed in by hand, one at a time, from the game or a price site; adding or removing needs the passcode.</p></div>';
   el.innerHTML = html;
 }
 function setTab(name){
