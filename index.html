@@ -2297,7 +2297,15 @@ var MK_PURCHASES = [{name: "Daeva Pass Premium · Prelude to Flight (per charact
   ["Odyle Energy (40 energy)", 30, 480000], ["Unknown Fissure Challenge Ticket", 12, 400000], ["Nightmare Dungeon Challenge Ticket", 8, 0],
   ["Resurrection Spiritstone", 15, 0], ["Battle Enhance Scroll (15 + 20 bonus)", 35, 0], ["Daeva Pass Shop Coin", 15000, 0]]},
   {name: "Hidden Cube Key", quna: 50, items: [["Odyle energy per cube (average, Aleks)", 10, 12000]]}];  /* 12,000 Kinah per energy = 480k per 40 */
-function mkPurchases(){ return market && market.purchases ? market.purchases : JSON.parse(JSON.stringify(MK_PURCHASES)); }
+/* passes added after the list was saved: shown once unless removed (Aleks 2 Dec: Pledge of Dawn costs 500 Quna) */
+var MK_ADDED = [{name: "Daeva Pass Premium · Pledge of Dawn (per character)", quna: 500, items: [
+  ["Odyle Energy (40 energy), levels 1-25", 16, 480000], ["Odyle Energy (40), each repeat level past 25", 0, 480000], ["Unknown Fissure Challenge Ticket", 6, 400000],
+  ["Battle Enhance Scroll", 6, 0], ["Resurrection Spiritstone", 6, 0], ["Nightmare Dungeon Challenge Ticket", 4, 0]]}];
+function mkPurchases(){
+  var ps = market && market.purchases ? market.purchases : JSON.parse(JSON.stringify(MK_PURCHASES)), gone = (market && market.removed) || [];
+  MK_ADDED.forEach(function(a){ var k = a.name.split(" (")[0]; if (gone.indexOf(k) < 0 && !ps.some(function(p){ return p.name.split(" (")[0] === k; })) ps.push(JSON.parse(JSON.stringify(a))); });
+  return ps;
+}
 function mkBestKpq(){  /* the cheapest Kinah per Quna among the latest world and server prices */
   var es = (market.entries || []).slice().sort(function(a, b){ return b.at - a.at; }), seen = {}, best = null;
   es.forEach(function(e){ if (seen[e.ex]) return; seen[e.ex] = 1; var c = mkCalc(e.ex, e.quna); if (c.kpq > 0 && (!best || c.kpq < best.kpq)) best = {kpq: c.kpq, ex: e.ex, quna: e.quna}; });
@@ -2315,7 +2323,7 @@ function mkPAct(act){
   if (!unlocked){ askPass(); return; }
   var ps = mkPurchases(), k = act.split("|");
   if (k[0] === "addp") ps.push({name: "New purchase", quna: 0, items: [["Item", 1, 0]]});
-  else if (k[0] === "delp") ps.splice(+k[1], 1);
+  else if (k[0] === "delp"){ market.removed = (market.removed || []).concat([String(ps[+k[1]].name).split(" (")[0]]); ps.splice(+k[1], 1); }
   else if (k[0] === "addi") ps[+k[1]].items.push(["Item", 1, 0]);
   else if (k[0] === "deli") ps[+k[1]].items.splice(+k[2], 1);
   market.purchases = ps; if (mkSave()) renderMarket();
