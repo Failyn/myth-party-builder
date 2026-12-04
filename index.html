@@ -89,6 +89,7 @@ button{cursor:pointer}
 .party > *{position:relative}
 .runrow{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .runrow label{font-family:var(--mono);font-size:.68rem}
+.runrow .rlbl{font-family:var(--mono);font-size:.68rem}.runrow .ramt{font-family:var(--mono);color:var(--text)}
 .pin{width:84px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 7px;font-family:var(--mono);font-size:.82rem}
 .pin.wide{width:116px}
 .runbtn{background:var(--accent);color:var(--bg);border:none;border-radius:6px;padding:5px 12px;font-weight:600;font-size:.82rem}
@@ -687,7 +688,8 @@ var CLSKEY = {Spiritmaster:"elementalist"};
 var HUE = {Cleric:46, Chanter:330, Templar:205, Assassin:265, Spiritmaster:150, Sorcerer:15, Gladiator:35, Ranger:95};
 
 
-var XCAP = 100000, RUN = 80; /* no game cap on stored Odyle items; this only stops typos */
+var XCAP = 100000;   /* no game cap on stored Odyle items; this only stops typos */
+var RUN = 120;   /* energy per run for the whole site: 120 = triple claim (event, Dec 2026); set back to 80 for double claims (Season 2?) */
 var unlocked = false;
 var chars = [], energy = {}, extra = {}, parties = [{dungeon:"vakron", members:[], amount:80, runs:0, earned:0}], active = 0;
 var db = null, canWrite = true, loaded = {chars:false};
@@ -795,7 +797,7 @@ function renderParties(){
       n++; sum += c.il || 0;
       if (seen[c.player]) dup.push(c.player); seen[c.player] = 1;
       var isLow = ilOf(c) < d.il; if (isLow) low.push(c.name);   /* gates use the best item level reached (Aleks: swapping to a lower card for a skill level does not change entry) */
-      var e = nowEnergy(c.name, now), amt = p.amount || 80, xv = extraOf(c.name), tot = (e ? e.value : 0) + xv, base = amt ? Math.floor((e ? e.value : 0)/amt) : 0, more = amt ? Math.floor(tot/amt) - base : 0;
+      var e = nowEnergy(c.name, now), amt = RUN, xv = extraOf(c.name), tot = (e ? e.value : 0) + xv, base = amt ? Math.floor((e ? e.value : 0)/amt) : 0, more = amt ? Math.floor(tot/amt) - base : 0;
       slots += '<button type="button" class="slot filled" style="--hue:' + (HUE[c.cls] == null ? 220 : HUE[c.cls]) + '" data-rm="' + i + ':' + esc(c.name) + '" title="Click to remove">'
         + '<div class="sn">' + glyph(c.cls) + '<span>' + esc(c.name) + '</span></div>'
         + '<div class="sp">' + esc(c.cls) + '</div>'
@@ -808,11 +810,11 @@ function renderParties(){
     if (low.length) foot += '<span class="w">Below the gate: ' + esc(low.join(", ")) + '</span>';
     if (n && n < d.min) foot += '<span class="w">Needs ' + d.min + '+ players</span>';
     if (n >= d.min && !low.length) foot += '<span class="ok">Ready</span>';
-    var amt2 = p.amount || 80, cubes = amt2/CUBE, per = d.kinah || 0, each = per*cubes;
+    var amt2 = RUN, cubes = amt2/CUBE, per = d.kinah || 0, each = per*cubes;
     var kin = '<div class="kin">' + (per ? '<span>Kinah per run: <b>' + kfmt(each) + '</b> each (' + cubes + ' cubes × ' + kfmt(per) + ')</span>' : '<span>Kinah per cube not set for ' + esc(d.name) + '</span>')
       + '</div>';  /* runs done and kinah earned are still counted in p.runs / p.earned, just not shown (Aleks, 2026-11-01) */
-    var run = '<div class="runrow"><label for="amt-' + i + '">Energy per run</label><input class="pin" id="amt-' + i + '" data-amt="' + i + '" type="number" min="0" step="40" value="' + amt2 + '">'
-      + '<span class="autorun" title="Finished runs in Questlog\'s log take 80 energy from friends\' characters in the party; Aleks\'s characters are read from the game">Runs are counted automatically from Questlog</span>'
+    var run = '<div class="runrow"><span class="rlbl">Energy per run</span><b class="ramt" title="Set for the whole site (triple claim = 120)">' + RUN + '</b>'
+      + '<span class="autorun" title="Finished runs in Questlog\'s log take what Aleks\'s own character spent (up to 120) from friends\' characters in the party; Aleks\'s characters are read from the game">Runs are counted automatically from Questlog</span>'
       + '</div>';
     html += '<div class="party art-' + (d.art || d.id) + (i === active ? " active" : "") + '" data-p="' + i + '">'
       + '<div class="party-h" data-sel="' + i + '"><h3>Party ' + (i + 1) + '</h3><span class="pd">' + esc(d.name) + (d.mode === "Hard" ? ' · Hard' : '') + (d.stage ? ' · Stage ' + d.stage : '') + ' · ' + num(d.il) + '+ · ' + esc(d.drops) + '</span>'
@@ -924,7 +926,7 @@ function spend(nm, amt, now){
 }
 function runDone(i){
   var p = parties[i]; if (!p) return;
-  var amt = p.amount || 80, now = Date.now(), done = 0, fromExtra = 0, autoN = 0;
+  var amt = RUN, now = Date.now(), done = 0, fromExtra = 0, autoN = 0;
   var pd = dungeon(p.dungeon), weekTouched = false, planTouched = false;
   p.members.forEach(function(nm){
     var cm = byName(nm);
@@ -2009,7 +2011,7 @@ function renderRuns(){
    items plus a fixed bonus, so a swap moves it by exactly the difference. */
 var HD = [["SubHand", "Guard", 5.649993], ["Helmet", "Helm", 13.558577], ["Shoulder", "Pauldrons", 13.558577], ["Torso", "Breastplate", 8.474989],
   ["Pants", "Greaves", 11.299335], ["Gloves", "Gloves", 16.949976], ["Boots", "Boots", 13.558577], ["Cape", "Cloak", 16.949976]];
-var HD_TIER = 86, HD_ROLLS = [0.075, 0.075, 0.0375, 0.0375], PIETY_RUN = 2, PIETY_TICKET = 28, GUARD_TICKETS = 3, RUN_ENERGY = 80, SIMS = 1500;
+var HD_TIER = 86, HD_ROLLS = [0.075, 0.075, 0.0375, 0.0375], PIETY_RUN = 2, PIETY_TICKET = 28, GUARD_TICKETS = 3, RUN_ENERGY = RUN, SIMS = 1500;
 /* weekly energy on top of the natural refill: Odyle bought in the shop and morphed (Aleks, 2026-11-24) */
 var INCOME = [["buyChar", "Buy 4 Odyle per character", 160], ["buyServer", "Buy 16 Odyle per server", 640], ["morphChar", "Morph 4 Odyle per character", 160], ["morphServer", "Morph 16 Odyle per server", 640]];
 var ilp = {target: 2500, ench: "10", inc: {buyChar: true, buyServer: true, morphChar: true, morphServer: true}, custom: 0, sel: null}, ilplan = {piety: {}};
