@@ -380,7 +380,7 @@ table.dvtbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .mtable tr.mtot td{font-weight:600;border-top:1px solid var(--line)}.mtable td.bagc{text-align:right}
 .s2{border:1px solid color-mix(in srgb,var(--accent-2) 45%,var(--line));border-radius:12px;padding:10px 12px;margin:0 0 14px;background:linear-gradient(180deg,rgba(230,176,74,.07),transparent)}
 .s2h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:6px;font-size:.8rem}.s2h span{color:var(--muted);font-size:.74rem}.s2h span b{color:var(--text)}
-.s2t{width:100%;border-collapse:collapse;font-size:.8rem}.s2t th{font-family:var(--mono);font-size:.58rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:left;padding:3px 4px;border-bottom:1px solid var(--line)}
+.s2t{width:100%;border-collapse:collapse;font-size:.8rem}.s2t th{white-space:normal;font-family:var(--mono);font-size:.58rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:left;padding:3px 4px;border-bottom:1px solid var(--line)}
 .s2t td{padding:3px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}.s2t .n{text-align:right;font-family:var(--mono);white-space:nowrap}.s2t small{color:var(--muted)}
 .s2w{overflow-x:auto}.s2b{color:#6fb3ff}.s2r{color:#e6b04a}.s2ok{color:#5fcf86}.s2l{color:#e06c6c}.s2n{margin-top:6px;font-size:.7rem;color:var(--muted);line-height:1.35}
 .mname{display:inline-flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
@@ -631,9 +631,8 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
         <p class="col-h">Dungeon for selected party</p>
         <div class="dlist" id="dlist"></div>
       </div>
-      <div class="parties" id="parties"></div>
+      <div><div id="s2box"></div><div class="parties" id="parties"></div></div>
       <div>
-        <div id="s2box"></div>
         <p class="col-h">Characters: click to add to the selected party</p>
         <div id="roster"><div class="empty-state">Loading the roster…</div></div>
       </div>
@@ -854,11 +853,11 @@ function renderS2(){
     var runs = before ? burn / RUN : nOver / RUN;   /* after the cutoff only the normal surplus can go without missing 840 */
     return '<tr><td><span class="mname">' + glyph(c.cls, true) + esc(c.name) + '</span></td><td class="n">' + v + '<small>/' + S2_CAP + '</small> · <span class="s2b">' + num(blue) + '</span></td>'
       + '<td class="n"><b class="' + (runs >= 1 ? 's2r' : 's2ok') + '">' + (runs >= 1 ? '≈ ' + Math.ceil(runs - 0.25) : 'done') + '</b></td>'
-      + '<td class="n">' + nS2 + ' · <span class="s2b">' + num(Math.min(bS2, S2_BLUE)) + '</span>' + (bS2 > S2_BLUE ? ' <span class="s2l">−' + num(bS2 - S2_BLUE) + ' lost</span>' : '') + '</td></tr>';
+      + '<td class="n">' + nS2 + ' · <span class="s2b">' + num(Math.min(bS2, S2_BLUE)) + '</span>' + '</td><td class="n">' + (bS2 > S2_BLUE ? '<span class="s2l">' + num(bS2 - S2_BLUE) + '</span>' : '<span class="s2ok">0</span>') + '</td></tr>';
   }).join("");
   el.innerHTML = '<div class="s2"><div class="s2h"><b>Season 2 energy · mains</b><span>' + (before ? 'cutoff <b>before ' + esc(when(cut + 60000)) + '</b> (in ' + dur(cut - now) + ')' : 'cutoff passed: runs now cost normal energy at the start') + ' · Season 2 ' + esc(when(S2_AT)) + '</span></div>'
-    + '<div class="s2w"><table class="s2t"><thead><tr><th>Main</th><th class="n">Now: normal · <span class="s2b">blue</span></th><th class="n">' + RUN + '-energy runs to burn' + (before ? ' by cutoff' : '') + '</th><th class="n">On 16 Dec 18:00 if you stop now</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-    + '<div class="s2n">Runs take normal first; blue only drains while normal is empty, and normal needs 7 days (56 ticks) to refill to ' + S2_CAP + ', so be empty before the cutoff and stop after it. Above ' + num(S2_BLUE) + ' blue is lost' + (inc ? '; counts ' + inc + ' more per character after the 9 Dec reset (pass, crafted, morphed, weekly)' : '') + '. Use expiring Odyle items by the 15th.</div></div>';
+    + '<div class="s2w"><table class="s2t"><thead><tr><th>Main</th><th class="n">Now <span class="s2b">blue</span></th><th class="n">Runs of ' + RUN + (before ? ' by cutoff' : '') + '</th><th class="n">16 Dec 18:00 <span class="s2b">blue</span></th><th class="n">Lost</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+    + '<div class="s2n">Runs take normal first; blue only drains while normal is empty, and normal needs 7 days (56 ticks) to refill to ' + S2_CAP + ', so be empty before the cutoff and stop after it. 16 Dec 18:00 and Lost assume you stop now. Above ' + num(S2_BLUE) + ' blue is lost' + (inc ? '; counts ' + inc + ' more per character after the 9 Dec reset (pass, crafted, morphed, weekly)' : '') + '. Use expiring Odyle items by the 15th.</div></div>';
 }
 function renderRoster(){
   renderS2();
