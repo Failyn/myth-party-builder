@@ -660,17 +660,18 @@ var TZ = "Europe/Amsterdam", STEP = 15, PERIOD = 3*3600*1000, CUBE = 40;
 /* Each dungeon is a block; its modes (Conquest Normal/Hard, Transcendence stages) are buttons inside it. */
 /* Season 2 (16 Dec 2026): entry is by combat power (preview pages, Dec 2026; kinah per cube not published yet) */
 var S2GROUPS = [
-  {key:"cradle", boss:"Afflicted Bakarma", name:"Cradle of Nihility", drops:"Bakarma weapons & accessories, Ancient Spirit Heroic", min:1, modes:[{id:"cradle", mode:"Normal", cp:180000}, {id:"cradleH", mode:"Hard", cp:220000}]},
+  {key:"cradle", boss:"Afflicted Bakarma", name:"Cradle of Nihility", drops:"Bakarma weapons & accessories, Ancient Spirit Heroic", min:1, modes:[{id:"cradle", mode:"Normal", cp:180000, kinah:570000}, {id:"cradleH", mode:"Hard", cp:220000, kinah:720000}]},
   {key:"dramata", boss:"Decaying Durvati", name:"Dying Dramata's Nest", drops:"Durvati guards & armor, Ancient Spirit Heroic", min:1, opens:"23 Dec", modes:[{id:"dramata", mode:"Normal", cp:180000}, {id:"dramataH", mode:"Hard", cp:220000}]}
 ];
 var S2TGROUPS = [{key:"submerged", boss:"", name:"Submerged Life Temple", slots:"Arcana (Legend / Unique)", stages:[{stage:1, cp:180000, kinah:600000}, {stage:2, cp:210000, kinah:660000}, {stage:3, cp:240000, kinah:720000}]}];
+/* Season 1 Conquest in Season 2: entry by combat power, Hard 120k CP / 480k per cube (Aleks, 16 Dec 2026) */
 var CGROUPS = [
-  {key:"krao", boss:"Ultimate Berk", name:"Krao Cave", drops:"Weapons & Accessories (54)", min:1, modes:[{id:"krao", mode:"Normal", il:700, kinah:200000}, {id:"kraoH", mode:"Hard", il:2600, kinah:480000}]},
-  {key:"draupnir", boss:"Transcendent Bakarma", name:"Draupnir", drops:"Guard & Armor (54)", min:1, modes:[{id:"draupnir", mode:"Normal", il:700, kinah:200000}, {id:"draupnirH", mode:"Hard", il:2600, kinah:480000}]},
-  {key:"urugugu", boss:"Divine Auldor", name:"Urugugu Canyon", drops:"Weapons & Accessories (70)", min:2, modes:[{id:"urugugu", mode:"Normal", il:1400, kinah:300000}, {id:"uruguguH", mode:"Hard", il:2700, kinah:480000}]},
-  {key:"vakron", boss:"Vakron", name:"Vakron Sky Island", drops:"Guard & Armor (70)", min:2, modes:[{id:"vakron", mode:"Normal", il:1400, kinah:300000}, {id:"vakronH", mode:"Hard", il:2700, kinah:480000}]},
-  {key:"fire", boss:"Kromede's Desire", name:"Fire Temple", drops:"Weapons & Accessories (86)", min:1, modes:[{id:"fire", mode:"Normal", il:2100, kinah:400000}, {id:"fireH", mode:"Hard", il:2800, kinah:480000}]},
-  {key:"horn", boss:"Ferocious Horn Nuakum", name:"Ferocious Horn Den", drops:"Guard & Armor (86)", min:1, modes:[{id:"horn", mode:"Normal", il:2100, kinah:400000}, {id:"hornH", mode:"Hard", il:2800, kinah:480000}]}
+  {key:"krao", boss:"Ultimate Berk", name:"Krao Cave", drops:"Weapons & Accessories (54)", min:1, modes:[{id:"krao", mode:"Normal", cp:40000, kinah:200000, kn:"bound"}, {id:"kraoH", mode:"Hard", cp:120000, kinah:480000}]},
+  {key:"draupnir", boss:"Transcendent Bakarma", name:"Draupnir", drops:"Guard & Armor (54)", min:1, modes:[{id:"draupnir", mode:"Normal", cp:40000, kinah:200000, kn:"bound"}, {id:"draupnirH", mode:"Hard", cp:120000, kinah:480000}]},
+  {key:"urugugu", boss:"Divine Auldor", name:"Urugugu Canyon", drops:"Weapons & Accessories (70)", min:2, modes:[{id:"urugugu", mode:"Normal", cp:60000, kinah:300000, kn:"bound"}, {id:"uruguguH", mode:"Hard", cp:120000, kinah:480000}]},
+  {key:"vakron", boss:"Vakron", name:"Vakron Sky Island", drops:"Guard & Armor (70)", min:2, modes:[{id:"vakron", mode:"Normal", cp:60000, kinah:300000, kn:"bound"}, {id:"vakronH", mode:"Hard", cp:120000, kinah:480000}]},
+  {key:"fire", boss:"Kromede's Desire", name:"Fire Temple", drops:"Weapons & Accessories (86)", min:1, modes:[{id:"fire", mode:"Normal", cp:80000, kinah:400000, kn:"200k unbound + 200k bound"}, {id:"fireH", mode:"Hard", cp:120000, kinah:480000}]},
+  {key:"horn", boss:"Ferocious Horn Nuakum", name:"Ferocious Horn Den", drops:"Guard & Armor (86)", min:1, modes:[{id:"horn", mode:"Normal", cp:80000, kinah:400000, kn:"200k unbound + 200k bound"}, {id:"hornH", mode:"Hard", cp:120000, kinah:480000}]}
 ];
 var TGROUPS = [
   {key:"deus", boss:"Atiel", name:"Deus Research Base", slots:"Compass, Bell"},
@@ -682,13 +683,13 @@ var TSTAGES = [   /* Season 2: two stages, entry by combat power (Aleks, 16 Dec 
 ];
 var DUNGEONS = [];
 S2GROUPS.forEach(function(g){ g.modes.forEach(function(m){
-  DUNGEONS.push({id:m.id, cgroup:g.key, art:g.key, name:g.name, mode:m.mode, il:0, cp:m.cp, min:g.min, kinah:0, drops:g.drops, s2:true});
+  DUNGEONS.push({id:m.id, cgroup:g.key, art:g.key, name:g.name, mode:m.mode, il:0, cp:m.cp, min:g.min, kinah:m.kinah || 0, drops:g.drops, s2:true});
 }); });
 S2TGROUPS.forEach(function(g){ g.stages.forEach(function(t){
   DUNGEONS.push({id:g.key + t.stage, group:g.key, art:g.key, name:g.name, stage:t.stage, il:0, cp:t.cp, min:2, kinah:t.kinah, drops:g.slots, s2:true});
 }); });
 CGROUPS.forEach(function(g){ g.modes.forEach(function(m){
-  DUNGEONS.push({id:m.id, cgroup:g.key, art:g.key, name:g.name, mode:m.mode, il:m.il, min:g.min, kinah:m.kinah, drops:g.drops});
+  DUNGEONS.push({id:m.id, cgroup:g.key, art:g.key, name:g.name, mode:m.mode, il:0, cp:m.cp, min:g.min, kinah:m.kinah, kn:m.kn, drops:g.drops});
 }); });
 TGROUPS.forEach(function(g){ TSTAGES.forEach(function(t){
   DUNGEONS.push({id:g.key + t.stage, group:g.key, art:g.key, name:g.name, stage:t.stage, il:t.il, cp:t.cp, min:2, kinah:t.kinah, drops:g.slots + ", Chalice"});
@@ -718,8 +719,8 @@ function extraOf(n){ var x = extra[eid(n)], v = x && typeof x.value === "number"
 function playerOrder(){ var o = []; chars.forEach(function(c){ if (o.indexOf(c.player) < 0) o.push(c.player); }); return o; }
 function eid(n){ return String(n).replace(/[^A-Za-z0-9_-]/g, function(c){ return "~" + c.charCodeAt(0).toString(16); }); }
 function byName(n){ for (var i = 0; i < chars.length; i++) if (chars[i].name === n) return chars[i]; return null; }
-function gateLow(c, d){ return d.cp ? cpOf(c) < d.cp : ilOf(c) < d.il; }   /* Season 2 gates by combat power, Season 1 by best item level */
-function gateTxt(d){ return d.cp ? kfmt(d.cp) + ' CP' : num(d.il); }
+function gateLow(c, d){ return d.cp ? cpOf(c) < d.cp : d.il ? ilOf(c) < d.il : false; }   /* Season 2 gates by combat power, Season 1 by best item level */
+function gateTxt(d){ return d.cp ? kfmt(d.cp) + ' CP' : d.il ? num(d.il) : 'entry ?'; }
 function dungeon(id){ for (var i = 0; i < DUNGEONS.length; i++) if (DUNGEONS[i].id === id) return DUNGEONS[i]; return DUNGEONS[0]; }
 /* characters in player order, and within each player by party number (no party last), Aleks 2026-11-03 */
 function byParty(){
@@ -798,7 +799,7 @@ function renderDungeons(){
   html += '<div class="tier">Season 1 · Conquest</div>';
   CGROUPS.forEach(function(g){
     var on = !!(sel && sel.cgroup === g.key), b = "";
-    g.modes.forEach(function(m){ b += '<button type="button" class="stbtn' + (cur === m.id ? " sel" : "") + '" data-d="' + m.id + '"><b>' + m.mode + '</b>' + num(m.il) + '</button>'; });
+    g.modes.forEach(function(m){ b += '<button type="button" class="stbtn' + (cur === m.id ? " sel" : "") + '" data-d="' + m.id + '"><b>' + m.mode + '</b>' + (m.cp ? kfmt(m.cp) : '?') + '</button>'; });
     html += block(g, g.drops, on, {html: b, n: g.modes.length});
   });
   html += '<div class="tier">Transcendence · Season 1 dungeons</div>';
@@ -836,7 +837,7 @@ function renderParties(){
     if (n && n < d.min) foot += '<span class="w">Needs ' + d.min + '+ players</span>';
     if (n >= d.min && !low.length) foot += '<span class="ok">Ready</span>';
     var amt2 = RUN, cubes = amt2/CUBE, per = d.kinah || 0, each = per*cubes;
-    var kin = '<div class="kin">' + (per ? '<span>Kinah per run: <b>' + kfmt(each) + '</b> each (' + cubes + ' cubes × ' + kfmt(per) + ')</span>' : '<span>Kinah per cube not set for ' + esc(d.name) + '</span>')
+    var kin = '<div class="kin">' + (per ? '<span>Kinah per run: <b>' + kfmt(each) + '</b> each (' + cubes + ' cubes × ' + kfmt(per) + (d.kn ? ', ' + esc(d.kn) : '') + ')</span>' : '<span>Kinah per cube not set for ' + esc(d.name) + '</span>')
       + '</div>';  /* runs done and kinah earned are still counted in p.runs / p.earned, just not shown (Aleks, 2026-11-01) */
     var run = '<div class="runrow"><span class="rlbl">Energy per run</span><b class="ramt" title="Set for the whole site (double claim = 80)">' + RUN + '</b>'
       + '<span class="autorun" title="Finished runs in Questlog\'s log take what Aleks\'s own character spent (up to 120) from friends\' characters in the party; Aleks\'s characters are read from the game">Runs are counted automatically from Questlog</span>'
