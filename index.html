@@ -1729,7 +1729,7 @@ function dvOptimise(boards, skills, opts){
 }
 /* same boards, skills, points and passive weights -> same text; a solved plan is only used while this matches */
 function dvFingerprint(boards, skills, passive, free){
-  var t = JSON.stringify([DVO_STAT, DVO_LOW, DVO_BP, DVO_CHANGE, 2]) + "|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
+  var t = JSON.stringify([DVO_STAT, DVO_LOW, DVO_BP, DVO_CHANGE, 3])   /* bump the last number whenever the valuation code changes */ + "|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
     + "|" + (skills || []).map(function(k){ return k[0] + k[2] + (k[4] !== 0 ? "e" : ""); }).join(",")
     + "|" + Object.keys(passive || {}).sort().map(function(k){ return k + passive[k].toFixed(3); }).join(",");
   var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36);
