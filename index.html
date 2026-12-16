@@ -127,7 +127,8 @@ button{cursor:pointer}
 .slot .st b{font-family:var(--body);font-variant-numeric:tabular-nums lining-nums;font-weight:600;color:var(--ink);min-width:3.4em;text-align:left}
 .slot{container-type:inline-size}
 .slot .st.il b{font-size:clamp(.82rem,13cqi,1.08rem)}
-.slot .st.cp b{font-size:clamp(.68rem,10.5cqi,.9rem);font-weight:500;color:var(--accent-2)}
+.slot .st.cp.low b{color:#e06c6c}
+.slot .st.cp b{font-size:clamp(.82rem,13cqi,1.08rem);font-weight:600;color:var(--accent-2)}
 .slot .st.low b{color:var(--bad)}
 .slot .en{font-size:.66rem;color:var(--muted);margin-top:auto;padding-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:stretch;font-variant-numeric:tabular-nums}
 .slot .ebar{height:3px;background:var(--surface-2);border-radius:2px;overflow:hidden;align-self:stretch;margin-top:3px}
@@ -141,7 +142,7 @@ button{cursor:pointer}
 
 /* roster */
 .rlist{display:flex;flex-direction:column;gap:8px}
-.row{display:grid;grid-template-columns:18px minmax(0,1fr) 6.8ch 9.6ch 9ch 1.5ch;gap:6px;align-items:center}
+.row{display:grid;grid-template-columns:18px minmax(0,1fr) 9.6ch 9ch 1.5ch;gap:6px;align-items:center}
 .pgroup{border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
 .pname{display:flex;justify-content:space-between;align-items:baseline;padding:4px 10px;background:var(--surface-2);font-family:var(--display);font-weight:600;font-size:.95rem}
 .pname small{font-family:var(--mono);font-size:.62rem;color:var(--muted);font-weight:400}
@@ -820,19 +821,19 @@ function renderParties(){
       var name = bySlot[s] || (owners[s] ? null : extra.shift()), c = name ? byName(name) : null;
       if (!name){ slots += owners[s] ? '<div class="slot empty"><span class="own">' + esc(owners[s]) + '</span><span>empty</span></div>' : '<div class="slot empty off">not in use</div>'; continue; }
       if (!c){ slots += '<button type="button" class="slot filled" data-rm="' + i + ':' + esc(name) + '"><div class="sn"><span>' + esc(name) + '</span></div><div class="warn">not in roster</div></button>'; continue; }
-      n++; sum += c.il || 0;
+      n++; sum += cpOf(c);
       if (seen[c.player]) dup.push(c.player); seen[c.player] = 1;
       var isLow = gateLow(c, d); if (isLow) low.push(c.name);   /* gates use the best item level reached (Aleks: swapping to a lower card for a skill level does not change entry) */
       var e = nowEnergy(c.name, now), amt = RUN, xv = extraOf(c.name), tot = (e ? e.value : 0) + xv, base = amt ? Math.floor((e ? e.value : 0)/amt) : 0, more = amt ? Math.floor(tot/amt) - base : 0;
       slots += '<button type="button" class="slot filled" style="--hue:' + (HUE[c.cls] == null ? 220 : HUE[c.cls]) + '" data-rm="' + i + ':' + esc(c.name) + '" title="Click to remove">'
         + '<div class="sn">' + glyph(c.cls) + '<span>' + esc(c.name) + '</span></div>'
         + '<div class="sp">' + esc(c.cls) + '</div>'
-        + '<div class="stats"><div class="st il' + (isLow && !d.cp ? ' low' : '') + '"' + (ilOf(c) > (+c.il || 0) ? ' title="Best item level; wearing ' + num(c.il) + ' right now"' : '') + '><i>IL</i><b>' + num(ilOf(c)) + '</b></div><div class="st cp"><i>CP</i><b>' + num(cpOf(c)) + '</b></div></div>'
+        + '<div class="stats" title="Item level ' + num(ilOf(c)) + '"><div class="st cp' + (isLow ? ' low' : '') + '"><i>CP</i><b>' + num(cpOf(c)) + '</b></div></div>'
         + ('<div class="en">' + (e || xv ? '⚡ ' + (e ? e.value : 0) + (amt ? ' · ' + base + '<span class="rw">' + (base === 1 ? ' run' : ' runs') + '</span>' + (more > 0 ? '<sup class="xs" title="' + more + ' more with extra energy (' + xv + ')">+' + more + '</sup>' : '') : '') : '⚡ not set') + '</div>'
         + '<div class="ebar"><i style="width:' + (e ? Math.min(100, Math.round(e.value/e.cap*100)) : 0) + '%"></i></div>')
         + '</button>';
     }
-    var foot = '<span>' + n + '/' + Math.min(5, owners.length || 5) + '</span>' + (n ? '<span>avg IL ' + num(Math.round(sum/n)) + '</span>' : '');
+    var foot = '<span>' + n + '/' + Math.min(5, owners.length || 5) + '</span>' + (n ? '<span>avg CP ' + kfmt(Math.round(sum/n)) + '</span>' : '');
     if (low.length) foot += '<span class="w">Below the gate: ' + esc(low.join(", ")) + '</span>';
     if (n && n < d.min) foot += '<span class="w">Needs ' + d.min + '+ players</span>';
     if (n >= d.min && !low.length) foot += '<span class="ok">Ready</span>';
@@ -867,7 +868,7 @@ function renderRoster(){
       var pi = partyOf(c.name), low = gateLow(c, d);
       html += '<button type="button" class="row' + (pi >= 0 ? " used" : "") + (low ? " low" : "") + '" data-c="' + esc(c.name) + '" title="' + esc(c.name) + ', ' + esc(c.cls) + (c.level < 45 ? ', level ' + c.level : '') + (pi >= 0 ? ', in party ' + (pi + 1) : '') + '">' + glyph(c.cls, true)
         + '<span class="rn">' + esc(c.name) + (c.provisional ? " ?" : "") + '<small>' + esc(c.cls) + (c.level < 45 ? " · Lv " + c.level : "") + '</small></span>'
-        + '<span class="ri">' + num(ilOf(c)) + '</span><span class="rc">' + num(cpOf(c)) + '</span><span class="re">' + rEnergy(c.name) + '</span><span class="rp">' + (pi >= 0 ? (pi + 1) : '') + '</span></button>';
+        + '<span class="rc" title="Item level ' + num(ilOf(c)) + '">' + num(cpOf(c)) + '</span><span class="re">' + rEnergy(c.name) + '</span><span class="rp">' + (pi >= 0 ? (pi + 1) : '') + '</span></button>';
     });
     html += '</div>';
   });
