@@ -658,6 +658,12 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
 "use strict";
 var TZ = "Europe/Amsterdam", STEP = 15, PERIOD = 3*3600*1000, CUBE = 40;
 /* Each dungeon is a block; its modes (Conquest Normal/Hard, Transcendence stages) are buttons inside it. */
+/* Season 2 (16 Dec 2026): entry is by combat power (preview pages, Dec 2026; kinah per cube not published yet) */
+var S2GROUPS = [
+  {key:"cradle", boss:"Afflicted Bakarma", name:"Cradle of Nihility", drops:"Bakarma weapons & accessories, Ancient Spirit Heroic", min:1, modes:[{id:"cradle", mode:"Normal", cp:180000}, {id:"cradleH", mode:"Hard", cp:220000}]},
+  {key:"dramata", boss:"Decaying Durvati", name:"Dying Dramata's Nest", drops:"Durvati guards & armor, Ancient Spirit Heroic", min:1, opens:"23 Dec", modes:[{id:"dramata", mode:"Normal", cp:180000}, {id:"dramataH", mode:"Hard", cp:220000}]}
+];
+var S2TGROUPS = [{key:"submerged", boss:"", name:"Submerged Life Temple", slots:"Arcana (Legend / Unique)", stages:[{stage:1, cp:180000}, {stage:2, cp:210000}, {stage:3, cp:240000, opens:"later"}]}];
 var CGROUPS = [
   {key:"krao", boss:"Ultimate Berk", name:"Krao Cave", drops:"Weapons & Accessories (54)", min:1, modes:[{id:"krao", mode:"Normal", il:700, kinah:200000}, {id:"kraoH", mode:"Hard", il:2600, kinah:480000}]},
   {key:"draupnir", boss:"Transcendent Bakarma", name:"Draupnir", drops:"Guard & Armor (54)", min:1, modes:[{id:"draupnir", mode:"Normal", il:700, kinah:200000}, {id:"draupnirH", mode:"Hard", il:2600, kinah:480000}]},
@@ -677,6 +683,12 @@ var TSTAGES = [
   {stage:4, il:2500, kinah:480000}
 ];
 var DUNGEONS = [];
+S2GROUPS.forEach(function(g){ g.modes.forEach(function(m){
+  DUNGEONS.push({id:m.id, cgroup:g.key, art:g.key, name:g.name, mode:m.mode, il:0, cp:m.cp, min:g.min, kinah:0, drops:g.drops, s2:true});
+}); });
+S2TGROUPS.forEach(function(g){ g.stages.forEach(function(t){
+  DUNGEONS.push({id:g.key + t.stage, group:g.key, art:g.key, name:g.name, stage:t.stage, il:0, cp:t.cp, min:2, kinah:0, drops:g.slots, s2:true});
+}); });
 CGROUPS.forEach(function(g){ g.modes.forEach(function(m){
   DUNGEONS.push({id:m.id, cgroup:g.key, art:g.key, name:g.name, mode:m.mode, il:m.il, min:g.min, kinah:m.kinah, drops:g.drops});
 }); });
@@ -708,6 +720,8 @@ function extraOf(n){ var x = extra[eid(n)], v = x && typeof x.value === "number"
 function playerOrder(){ var o = []; chars.forEach(function(c){ if (o.indexOf(c.player) < 0) o.push(c.player); }); return o; }
 function eid(n){ return String(n).replace(/[^A-Za-z0-9_-]/g, function(c){ return "~" + c.charCodeAt(0).toString(16); }); }
 function byName(n){ for (var i = 0; i < chars.length; i++) if (chars[i].name === n) return chars[i]; return null; }
+function gateLow(c, d){ return d.cp ? cpOf(c) < d.cp : ilOf(c) < d.il; }   /* Season 2 gates by combat power, Season 1 by best item level */
+function gateTxt(d){ return d.cp ? kfmt(d.cp) + ' CP' : num(d.il); }
 function dungeon(id){ for (var i = 0; i < DUNGEONS.length; i++) if (DUNGEONS[i].id === id) return DUNGEONS[i]; return DUNGEONS[0]; }
 /* characters in player order, and within each player by party number (no party last), Aleks 2026-11-03 */
 function byParty(){
@@ -769,14 +783,27 @@ function renderDungeons(){
   var cur = parties[active] ? parties[active].dungeon : null, sel = cur ? dungeon(cur) : null, html = '<div class="tier">Conquest</div>';
   function block(g, sub, on, buttons){
     return '<div class="tblock art-' + g.key + (on ? " sel" : "") + '"><span class="boss boss-' + g.key + '" aria-hidden="true"></span><div class="dn">' + esc(g.name) + '</div><div class="bossn">' + esc(g.boss) + '</div><div class="dd">' + esc(sub) + '</div><div class="stages">' + buttons.html + '</div>'
-      + (on ? '<div class="dd">' + kfmt(sel.kinah*2) + ' kinah per run</div>' : '') + '</div>';
+      + (on && sel.kinah ? '<div class="dd">' + kfmt(sel.kinah*RUN/CUBE) + ' kinah per run</div>' : '') + '</div>';
   }
+  html = '<div class="tier">Season 2 · Expedition · entry by combat power</div>';
+  S2GROUPS.forEach(function(g){
+    var on = !!(sel && sel.cgroup === g.key), b = "";
+    g.modes.forEach(function(m){ b += '<button type="button" class="stbtn' + (cur === m.id ? " sel" : "") + '" data-d="' + m.id + '"><b>' + m.mode + '</b>' + kfmt(m.cp) + '</button>'; });
+    html += block(g, g.drops + (g.opens ? ' · opens ' + g.opens : ''), on, {html: b, n: g.modes.length});
+  });
+  html += '<div class="tier">Season 2 · Transcendence</div>';
+  S2TGROUPS.forEach(function(g){
+    var on = !!(sel && sel.group === g.key), b = "";
+    g.stages.forEach(function(t){ b += '<button type="button" class="stbtn' + (cur === g.key + t.stage ? " sel" : "") + '" data-d="' + g.key + t.stage + '"><b>S' + t.stage + '</b>' + kfmt(t.cp) + (t.opens ? '<small> ' + t.opens + '</small>' : '') + '</button>'; });
+    html += block(g, g.slots, on, {html: b, n: g.stages.length});
+  });
+  html += '<div class="tier">Season 1 · Conquest</div>';
   CGROUPS.forEach(function(g){
     var on = !!(sel && sel.cgroup === g.key), b = "";
     g.modes.forEach(function(m){ b += '<button type="button" class="stbtn' + (cur === m.id ? " sel" : "") + '" data-d="' + m.id + '"><b>' + m.mode + '</b>' + num(m.il) + '</button>'; });
     html += block(g, g.drops, on, {html: b, n: g.modes.length});
   });
-  html += '<div class="tier">Transcendence · Arcana cards</div>';
+  html += '<div class="tier">Season 1 · Transcendence</div>';
   TGROUPS.forEach(function(g){
     var on = !!(sel && sel.group === g.key), b = "";
     TSTAGES.forEach(function(t){ b += '<button type="button" class="stbtn' + (cur === g.key + t.stage ? " sel" : "") + '" data-d="' + g.key + t.stage + '"><b>S' + t.stage + '</b>' + num(t.il) + '</button>'; });
@@ -796,12 +823,12 @@ function renderParties(){
       if (!c){ slots += '<button type="button" class="slot filled" data-rm="' + i + ':' + esc(name) + '"><div class="sn"><span>' + esc(name) + '</span></div><div class="warn">not in roster</div></button>'; continue; }
       n++; sum += c.il || 0;
       if (seen[c.player]) dup.push(c.player); seen[c.player] = 1;
-      var isLow = ilOf(c) < d.il; if (isLow) low.push(c.name);   /* gates use the best item level reached (Aleks: swapping to a lower card for a skill level does not change entry) */
+      var isLow = gateLow(c, d); if (isLow) low.push(c.name);   /* gates use the best item level reached (Aleks: swapping to a lower card for a skill level does not change entry) */
       var e = nowEnergy(c.name, now), amt = RUN, xv = extraOf(c.name), tot = (e ? e.value : 0) + xv, base = amt ? Math.floor((e ? e.value : 0)/amt) : 0, more = amt ? Math.floor(tot/amt) - base : 0;
       slots += '<button type="button" class="slot filled" style="--hue:' + (HUE[c.cls] == null ? 220 : HUE[c.cls]) + '" data-rm="' + i + ':' + esc(c.name) + '" title="Click to remove">'
         + '<div class="sn">' + glyph(c.cls) + '<span>' + esc(c.name) + '</span></div>'
         + '<div class="sp">' + esc(c.cls) + '</div>'
-        + '<div class="stats"><div class="st il' + (isLow ? ' low' : '') + '"' + (ilOf(c) > (+c.il || 0) ? ' title="Best item level; wearing ' + num(c.il) + ' right now"' : '') + '><i>IL</i><b>' + num(ilOf(c)) + '</b></div><div class="st cp"><i>CP</i><b>' + num(cpOf(c)) + '</b></div></div>'
+        + '<div class="stats"><div class="st il' + (isLow && !d.cp ? ' low' : '') + '"' + (ilOf(c) > (+c.il || 0) ? ' title="Best item level; wearing ' + num(c.il) + ' right now"' : '') + '><i>IL</i><b>' + num(ilOf(c)) + '</b></div><div class="st cp"><i>CP</i><b>' + num(cpOf(c)) + '</b></div></div>'
         + ('<div class="en">' + (e || xv ? '⚡ ' + (e ? e.value : 0) + (amt ? ' · ' + base + '<span class="rw">' + (base === 1 ? ' run' : ' runs') + '</span>' + (more > 0 ? '<sup class="xs" title="' + more + ' more with extra energy (' + xv + ')">+' + more + '</sup>' : '') : '') : '⚡ not set') + '</div>'
         + '<div class="ebar"><i style="width:' + (e ? Math.min(100, Math.round(e.value/e.cap*100)) : 0) + '%"></i></div>')
         + '</button>';
@@ -817,7 +844,7 @@ function renderParties(){
       + '<span class="autorun" title="Finished runs in Questlog\'s log take what Aleks\'s own character spent (up to 120) from friends\' characters in the party; Aleks\'s characters are read from the game">Runs are counted automatically from Questlog</span>'
       + '</div>';
     html += '<div class="party art-' + (d.art || d.id) + (i === active ? " active" : "") + '" data-p="' + i + '">'
-      + '<div class="party-h" data-sel="' + i + '"><h3>Party ' + (i + 1) + '</h3><span class="pd">' + esc(d.name) + (d.mode === "Hard" ? ' · Hard' : '') + (d.stage ? ' · Stage ' + d.stage : '') + ' · ' + num(d.il) + '+ · ' + esc(d.drops) + '</span>'
+      + '<div class="party-h" data-sel="' + i + '"><h3>Party ' + (i + 1) + '</h3><span class="pd">' + esc(d.name) + (d.mode === "Hard" ? ' · Hard' : '') + (d.stage ? ' · Stage ' + d.stage : '') + ' · ' + gateTxt(d) + '+ · ' + esc(d.drops) + '</span>'
       + '<span class="pact"><button type="button" class="chipbtn mv" data-mv="' + i + ':-1"' + (i ? '' : ' disabled') + ' title="Move up" aria-label="Move party ' + (i + 1) + ' up">↑</button><button type="button" class="chipbtn mv" data-mv="' + i + ':1"' + (i < parties.length - 1 ? '' : ' disabled') + ' title="Move down" aria-label="Move party ' + (i + 1) + ' down">↓</button><button type="button" class="chipbtn" data-clear="' + i + '">clear</button><button type="button" class="chipbtn" data-del="' + i + '">remove</button></span></div>'
       + '<div class="slots">' + slots + '</div><div class="party-f">' + foot + '</div>' + kin + run + '</div>';
   });
@@ -838,7 +865,7 @@ function renderRoster(){
   order.forEach(function(pl){
     html += '<div class="pgroup"><div class="pname">' + esc(pl) + '<small>' + groups[pl].length + (groups[pl].length === 1 ? ' character' : ' characters') + '</small></div>';
     groups[pl].forEach(function(c){
-      var pi = partyOf(c.name), low = ilOf(c) < d.il;
+      var pi = partyOf(c.name), low = gateLow(c, d);
       html += '<button type="button" class="row' + (pi >= 0 ? " used" : "") + (low ? " low" : "") + '" data-c="' + esc(c.name) + '" title="' + esc(c.name) + ', ' + esc(c.cls) + (c.level < 45 ? ', level ' + c.level : '') + (pi >= 0 ? ', in party ' + (pi + 1) : '') + '">' + glyph(c.cls, true)
         + '<span class="rn">' + esc(c.name) + (c.provisional ? " ?" : "") + '<small>' + esc(c.cls) + (c.level < 45 ? " · Lv " + c.level : "") + '</small></span>'
         + '<span class="ri">' + num(ilOf(c)) + '</span><span class="rc">' + num(cpOf(c)) + '</span><span class="re">' + rEnergy(c.name) + '</span><span class="rp">' + (pi >= 0 ? (pi + 1) : '') + '</span></button>';
@@ -1155,7 +1182,7 @@ function renderPlanner(){
       + '<span>Now ' + enow + ' runs of energy for ' + eleft + ' planned runs left</span>'
       + '<button type="button" class="chipbtn" data-pr="reload" data-pi="-1" title="Start the plan again from current energy, keeping the runs not done yet">↻ reload from current energy</button></div>';
     eits.forEach(function(it, k){
-      var opts = ""; DUNGEONS.forEach(function(d){ opts += '<option value="' + d.id + '"' + (d.id === it.d ? " selected" : "") + '>' + esc(dlabel(d)) + ' (' + num(d.il) + ')</option>'; });
+      var opts = ""; DUNGEONS.forEach(function(d){ opts += '<option value="' + d.id + '"' + (d.id === it.d ? " selected" : "") + '>' + esc(dlabel(d)) + ' (' + gateTxt(d) + ')</option>'; });
       html += '<div class="perow"><select class="esel psel" data-pi="' + k + '" aria-label="Dungeon">' + opts + '</select>'
         + '<span class="pstep"><button type="button" class="chipbtn" data-pr="-1" data-pi="' + k + '">−</button><input class="pin prun" type="number" min="0" max="999" inputmode="numeric" data-pi="' + k + '" value="' + it.runs + '" aria-label="Runs"><span>runs</span><button type="button" class="chipbtn" data-pr="1" data-pi="' + k + '">+</button></span>'
         + '<span class="pdone">' + it.done + ' done</span>'
