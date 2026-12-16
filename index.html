@@ -1555,7 +1555,8 @@ var DVO_DEFIANCE = 4;  /* Defiance: a CC break, worth having at 12 even off the 
 /* Aleks 30 Nov: no PvE use / low, fine as a connecting node only (worth per level, instead of the pick rate) */
 var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lords' Benediction": 0.3,
   "Raging Spell": 0.65,  /* Chanter, only during stagger: fine when nothing better is left */
-  "Survival Willpower": 0.9};  /* Aleks: low, but rather have it than not -> just above what its 2 points buy in HP tiles (0.8) */
+  "Survival Willpower": 0.9,
+  "Radiant Benediction": 2.6};  /* Cleric, Season 2: gives elemental damage boost, now the best passive (Aleks 16 Dec) */  /* Aleks: low, but rather have it than not -> just above what its 2 points buy in HP tiles (0.8) */
 function dvoSkillVal(kind, eq, lv, name, pshare){
   if (kind === "Passive" && DVO_LOW[name] != null) return DVO_LOW[name] * lv;
   if (kind === "Passive"){ var p = pshare == null ? 0.4 : pshare; return (0.3 + 2.0 * p * p) * lv; }
@@ -1927,11 +1928,11 @@ function dvHover(el){
   });
 }
 function closeHover(){ Array.prototype.forEach.call(document.querySelectorAll(".icard.hov"), function(x){ x.remove(); }); }
-/* Arcana: the ten card types, game order first (Chalice..Mirror are in Global today), the rest shown as empty frames */
+/* Arcana: the ten card types, game order first (Chalice..Mirror + Scales from Season 2 are in Global), the rest shown as empty frames */
 var ARC_TYPES = [["Chalice", "Grail"], ["Parchment", "Parchment"], ["Compass", "Compass"], ["Bell", "Bell"], ["Mirror", "Mirror"],
-  ["Libra", "Libra"], ["Key", "Key"], ["Hourglass", "Hourglass"], ["Dice", "Dice"], ["Lantern", "Lantern"]];
+  ["Scales", "Scales"], ["Key", "Key"], ["Hourglass", "Hourglass"], ["Dice", "Dice"], ["Lantern", "Lantern"]];
 var ARC_SVG = {
-  Libra: '<path d="M12 4v15M7 19h10M5 7h14"/><path d="M5 7l-3 6h6zM19 7l-3 6h6z"/><circle cx="12" cy="4" r="1"/>',
+  Scales: '<path d="M12 4v15M7 19h10M5 7h14"/><path d="M5 7l-3 6h6zM19 7l-3 6h6z"/><circle cx="12" cy="4" r="1"/>',
   Key: '<circle cx="8" cy="8" r="4"/><path d="M11 11l8 8M16 16l2-2M18 18l2-2"/>',
   Hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
   Dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/>',
