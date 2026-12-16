@@ -1493,8 +1493,8 @@ function renderGear(){
 /* ---- Daevanion boards: the four main boards, saved by the hourly job as gear '<id>~dv<board>' ---- */
 var DV_COST = {w: 1, g: 2, b: 3, o: 4}, DV_GNAME = {w: "White", g: "Green", b: "Blue", o: "Orange"}, DV_GCOL = {w: "#c3c8d0", g: "#5fcf86", b: "#4fa3ff", o: "#e6b04a"};
 var DV_BP = [8, 12, 16, 20];  /* active skills only matter at these levels (Aleks) */
-var DV_OFF = /^(Attack Bonus|Critical Hit|Multi-hit Chance|Cooldown Reduction|Combat Speed|Damage Boost|Critical Damage Boost)$/;
-var DV_BAD = /^(MP|Critical Hit Resist|Multi-hit Resist|Critical Damage Tolerance)$/;  /* no use in PvE (Aleks 25 Nov): MP, Crit Hit Resist, Multi-hit Resist, Crit Damage Tolerance; Defense, HP and Damage Tolerance count */
+var DV_OFF = /^(Attack Bonus|Critical Hit|Multi-hit Chance|Multi-Hit Chance|Cooldown Reduction|Combat Speed|Damage Boost|Critical Damage Boost)$/;
+var DV_BAD = /^(MP|Critical Hit Resist|Multi-hit Resist|Multi-Hit Resist|Critical Damage Tolerance)$/;  /* no use in PvE (Aleks 25 Nov): MP, Crit Hit Resist, Multi-hit Resist, Crit Damage Tolerance; Defense, HP and Damage Tolerance count */
 var dvNodes = [];
 function dvClass(stat){ return DV_OFF.test(stat) ? "off" : DV_BAD.test(stat) ? "bad" : "def"; }
 function dvParse(desc){  /* "Attack Bonus +27" or "Cooldown Reduction +3%" -> [name, value, isPercent] */
@@ -1549,6 +1549,7 @@ var DVO_BP = [[8, 3], [12, 6], [16, 14], [20, 8]], DVO_OVER20 = 1.5, DVO_PASSIVE
 var DVO_STAT = {"Attack Bonus": 1, "Critical Hit": 0.9, "HP": 0.4, "Defense Bonus": 0.35, "MP": 0.05, "Critical Hit Resist": 0,  /* Aleks: Defense works in PvE, Crit Hit Resist does not */
   "Combat Speed": 6, "Damage Boost": 6, "Cooldown Reduction": 5, "Critical Damage Boost": 5, "Multi-hit Chance": 4,
   "Damage Tolerance": 5, "Critical Damage Tolerance": 0.2, "Multi-hit Resist": 0.1};  /* Aleks: Damage Tolerance is one of the best defensive tiles; Crit Damage Tolerance and Multi-hit Resist don't matter in PvE */
+var DVO_STATL = {}; for (var dk in DVO_STAT) DVO_STATL[dk.toLowerCase()] = DVO_STAT[dk];   /* Season 2 data writes "Multi-Hit Chance" */
 var DVO_COST = {w: 1, g: 2, b: 3, o: 4}, DVO_CHANGE = 0.3;  /* effort per tile changed, so tiny reshuffles are not suggested */
 var DVO_DEFIANCE = 4;  /* Defiance: a CC break, worth having at 12 even off the bar, nothing past it (Aleks 2026-11-25) */
 /* passives: worth per level = 0.1 + 1.9 x (share)^2, share = how often players (alts, mains have points for everything) of the class put board tiles into it (opts.passive[name] = 0..1) */
@@ -1560,7 +1561,7 @@ var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lor
 function dvoSkillVal(kind, eq, lv, name, pshare){
   if (kind === "Passive" && DVO_LOW[name] != null) return DVO_LOW[name] * lv;
   if (kind === "Passive"){ var p = pshare == null ? 0.4 : pshare; return (0.3 + 2.0 * p * p) * lv; }
-  if (name === "Defiance" && !eq) return lv >= 12 ? DVO_DEFIANCE : 0;
+  if (name === "Defiance" && !eq) return lv >= 16 ? DVO_DEFIANCE + 3 : lv >= 12 ? DVO_DEFIANCE : 0;   /* 16 if it does not cost much (Aleks 17 Dec) */
   if (kind !== "Active" || !eq) return 0;
   var v = 0; DVO_BP.forEach(function(b){ if (lv >= b[0]) v += b[1]; });
   return v + (lv > 20 ? (lv - 20) * DVO_OVER20 : 0);
@@ -1574,7 +1575,7 @@ function dvOptimise(boards, skills, opts){
     var at = {};
     (b.t || []).forEach(function(t){ var i = N.length; at[t[0] + "," + t[1]] = i;
       var sk = t[3] === "k" ? (dvoParse(t[5])[0] || [""])[0] : null, sv = 0;
-      if (t[3] === "s") dvoParse(t[5]).forEach(function(x){ var u = DVO_STAT[x[0]]; sv += u == null ? 0 : u; });
+      if (t[3] === "s") dvoParse(t[5]).forEach(function(x){ var u = DVO_STAT[x[0]]; if (u == null) u = DVO_STATL[String(x[0]).toLowerCase()]; sv += u == null ? 0 : u; });
       N.push({b: bi, r: t[0], c: t[1], cost: t[3] === "x" ? 0 : (DVO_COST[t[2]] || 1), sk: sk, sv: sv, st: t[3] === "x", open0: !!t[4] || t[3] === "x", adj: []});
       if (t[3] === "x") start[bi] = i; });
     N.forEach(function(n, i){ if (n.b !== bi) return; [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(function(d){ var j = at[(n.r + d[0]) + "," + (n.c + d[1])]; if (j != null) n.adj.push(j); }); });
