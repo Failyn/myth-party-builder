@@ -1981,9 +1981,11 @@ var RUN_NAMES = {Fire_Temple: "Fire Temple", BakronIsland: "Vakron Sky Island", 
 var RUN_ART = [[/CradleNihility/i, "cradle"], [/Dramata|Durvati/i, "dramata"], [/SunkenTemple/i, "submerged"], [/Horn/i, "horn"], [/Fire_Temple/i, "fire"], [/Bakron|Vakron/i, "vakron"], [/Urugugu/i, "urugugu"], [/Draupnir/i, "draupnir"], [/Krao/i, "krao"], [/Deus/i, "deus"], [/Arkanis/i, "arkanis"]];
 function runArt(ev){ for (var i = 0; i < RUN_ART.length; i++) if (RUN_ART[i][0].test(ev || "")) return RUN_ART[i][1]; return ""; }
 function runBoss(ev){ var k = runArt(ev); return k && ART.boss && ART.boss[k] ? '<span class="rboss boss-' + k + '" aria-hidden="true"></span>' : '<span class="rboss rnone" aria-hidden="true"></span>'; }
+var SUNKEN_STAGE = {"4": 3};   /* Questlog's G_04 = stage 3 in game (Aleks, 18 Dec); other numbers shown with "?" until known */
 function runInfo(ev){
   if (/^ErosionPurifier/i.test(ev || "")) return {name: "Event raid", kind: "Other"};   /* the Saturday raid event (Korrodid, from 25 Nov) */
   ev = String(ev || "").replace(/_BossRoom$/, "").replace(/_MapEvent$/, "");
+  var st = /^SunkenTemple_G_0*(\d+)$/.exec(ev); if (st) return {name: "Submerged Life Temple · " + (SUNKEN_STAGE[st[1]] ? "Stage " + SUNKEN_STAGE[st[1]] : st[1] + "?"), kind: "Transcendence"};
   var m = /^(.*?)_(Normal|Hard|Easy)$/.exec(ev || ""), t = /^(.*?)_G_0*(\d+)$/.exec(ev || "");
   if (m) return {name: (RUN_NAMES[m[1]] || m[1].replace(/_/g, " ")) + (m[2] === "Hard" ? " · Hard" : m[2] === "Easy" ? " · Easy" : ""), kind: "Conquest"};
   if (t) return {name: (RUN_NAMES[t[1]] || t[1].replace(/_/g, " ")) + " · " + t[2], kind: "Transcendence"};
