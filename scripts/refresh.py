@@ -183,7 +183,10 @@ def read_gear(cid, prev_gear, force=False):
     prev_items = {x["slot"]: x for x in (prev_gear or {}).get("items", [])}
     now = time.time()
     last = float((prev_gear or {}).get("detAt") or 0)
-    full = force or now - last > FULL_REFRESH_H * 3600 or last < DETAIL_SINCE
+    # a soul sync adds or swaps a skill line without changing the item key: re-read every item when any skill level moved
+    old_sk = {k[0]: k[2] for k in (prev_gear or {}).get("skills") or []}
+    moved = bool(old_sk) and any(old_sk.get(k[0]) != k[2] for k in skills if k[3] in ("Active", "Passive"))
+    full = force or moved or now - last > FULL_REFRESH_H * 3600 or last < DETAIL_SINCE
     def detail(it):
         old = prev_items.get(it["slotPosName"])
         if not full and old and old.get("key") == item_key(it) and old.get("d"):
@@ -288,7 +291,7 @@ def main():
         rid, _, slot = gid.partition("~")
         if re.match(r"dv\d+$", slot): continue   # saved Daevanion boards, not items
         sg = stored_gear.setdefault(rid, {"items": [], "detAt": 0})
-        if slot == "_": sg["detAt"] = gd.get("detAt") or 0
+        if slot == "_": sg["detAt"] = gd.get("detAt") or 0; sg["skills"] = gd.get("skills") or []
         else: sg["items"].append(gd)
     rows, failed, gear_rows = [], [], []
     for e in roster:  # gear_rows also collects the Daevanion boards
