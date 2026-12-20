@@ -1558,12 +1558,14 @@ var DVO_LOW = {"Heal Block": 0.02, "Prayer of Concentration": 0.3, "Empyrean Lor
   "Raging Spell": 0.65,  /* Chanter, only during stagger: fine when nothing better is left */
   "Survival Willpower": 0.9,
   "Radiant Benediction": 2.6};  /* Cleric, Season 2: gives elemental damage boost, now the best passive (Aleks 16 Dec) */  /* Aleks: low, but rather have it than not -> just above what its 2 points buy in HP tiles (0.8) */
+/* actives that matter less (Season 2 rotation, Aleks 20 Dec): their breakpoints count this share of a normal skill */
+var DVO_ACT = {"Wave Blow": 0.35, "Tremor Crush": 0.35, "Dark Crush": 0.6};
 function dvoSkillVal(kind, eq, lv, name, pshare){
   if (kind === "Passive" && DVO_LOW[name] != null) return DVO_LOW[name] * lv;
   if (kind === "Passive"){ var p = pshare == null ? 0.4 : pshare; return (0.3 + 2.0 * p * p) * lv; }
   if (name === "Defiance" && !eq) return lv >= 16 ? DVO_DEFIANCE + 3 : lv >= 12 ? DVO_DEFIANCE : 0;   /* 16 if it does not cost much (Aleks 17 Dec) */
   if (kind !== "Active" || !eq) return 0;
-  var v = 0; DVO_BP.forEach(function(b){ if (lv >= b[0]) v += b[1]; });
+  var v = 0, f = DVO_ACT[name] != null ? DVO_ACT[name] : 1; DVO_BP.forEach(function(b){ if (lv >= b[0]) v += b[1] * f; });
   return v + (lv > 20 ? (lv - 20) * DVO_OVER20 : 0);
 }
 function dvoParse(desc){ return String(desc || "").split("; ").map(function(e){ var m = /^(.*?) \+([\d.]+)(%?)$/.exec(e); return m ? [m[1], +m[2]] : null; }).filter(Boolean); }
@@ -1729,7 +1731,7 @@ function dvOptimise(boards, skills, opts){
 }
 /* same boards, skills, points and passive weights -> same text; a solved plan is only used while this matches */
 function dvFingerprint(boards, skills, passive, free){
-  var t = JSON.stringify([DVO_STAT, DVO_LOW, DVO_BP, DVO_CHANGE, 3])   /* bump the last number whenever the valuation code changes */ + "|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
+  var t = JSON.stringify([DVO_STAT, DVO_LOW, DVO_BP, DVO_CHANGE, DVO_ACT, 4])   /* bump the last number whenever the valuation code changes */ + "|" + (free || 0) + "|" + boards.map(function(b){ return (b.t || []).map(function(x){ return x[4] ? 1 : 0; }).join(""); }).join("/")
     + "|" + (skills || []).map(function(k){ return k[0] + k[2] + (k[4] !== 0 ? "e" : ""); }).join(",")
     + "|" + Object.keys(passive || {}).sort().map(function(k){ return k + passive[k].toFixed(3); }).join(",");
   var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return h.toString(36);
