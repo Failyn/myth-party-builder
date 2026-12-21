@@ -89,6 +89,7 @@ button{cursor:pointer}
 .party > *{position:relative}
 .runrow{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .runrow label{font-family:var(--mono);font-size:.68rem}
+.runrow .pfull{margin-left:auto;font-family:var(--mono);font-size:.72rem;white-space:nowrap}.runrow .pfull b{color:var(--ink)}.runrow .pfull.soon b{color:#e6b04a}.runrow .pfull.now b{color:#e06c6c}
 .runrow .rlbl{font-family:var(--mono);font-size:.68rem}.runrow .ramt{font-family:var(--mono);color:var(--text)}
 .pin{width:84px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 7px;font-family:var(--mono);font-size:.82rem}
 .pin.wide{width:116px}
@@ -776,6 +777,18 @@ function nowEnergy(name, now){
   return {value:v, cap:cap, at:e.at};
 }
 function msToNext(now){ return nextTick(now) - now; }
+function msToFull(e, now){ return e.value >= e.cap ? 0 : msToNext(now) + (Math.ceil((e.cap - e.value)/STEP) - 1)*PERIOD; }   /* e from nowEnergy; Energy tab and party cards */
+/* party card: when the first member reaches the cap (the one with the most energy); after that its regen is wasted */
+function partyFull(names, now){
+  var l = []; names.forEach(function(n){ var e = nowEnergy(n, now); if (e && byName(n)) l.push({n: n, ms: msToFull(e, now), v: e.value, cap: e.cap}); });
+  if (!l.length) return "";
+  l.sort(function(a, b){ return a.ms - b.ms || b.v - a.v; });
+  var best = l[0], same = l.filter(function(x){ return x.ms === best.ms; }), t = new Date(now + best.ms), o = {timeZone: TZ};
+  var day = t.toLocaleDateString("en-GB", Object.assign({weekday: "short", day: "numeric", month: "short"}, o)).replace(",", ""), hour = t.toLocaleTimeString("en-GB", Object.assign({hour: "2-digit", minute: "2-digit"}, o));
+  var who = same.length === l.length && l.length > 1 ? "all" : best.n + (same.length > 1 ? " +" + (same.length - 1) : "");
+  return '<span class="pfull' + (!best.ms ? " now" : best.ms < 24*3600e3 ? " soon" : "") + '" title="' + (best.ms ? 'Full in ' + dur(best.ms) : 'At the cap') + ', first in this party: ' + esc(same.map(function(x){ return x.n + " " + x.v + "/" + x.cap; }).join(", ")) + '. Energy regenerated at the cap is lost.">⚡ '
+    + (best.ms ? 'full <b>' + day + '</b> ' + hour : '<b>full now</b>') + ' · ' + esc(who) + '</span>';
+}
 function dur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); m = m % 60; return h >= 24 ? Math.floor(h/24) + "d " + (h % 24) + "h" : (h ? h + "h " : "") + m + "m"; }
 
 /* ---- builder ---- */
@@ -841,7 +854,7 @@ function renderParties(){
     var kin = '<div class="kin">' + (per ? '<span>Kinah per run: <b>' + kfmt(each) + '</b> each (' + cubes + ' cubes × ' + kfmt(per) + (d.kn ? ', ' + esc(d.kn) : '') + ')</span>' : '<span>Kinah per cube not set for ' + esc(d.name) + '</span>')
       + '</div>';  /* runs done and kinah earned are still counted in p.runs / p.earned, just not shown (Aleks, 2026-11-01) */
     var run = '<div class="runrow"><span class="rlbl">Energy per run</span><b class="ramt" title="Set for the whole site (double claim = 80)">' + RUN + '</b>'
-      + '<span class="autorun" title="Finished runs in Questlog\'s log take what Aleks\'s own character spent (up to 120) from friends\' characters in the party; Aleks\'s characters are read from the game">Runs are counted automatically from Questlog</span>'
+      + '<span class="autorun" title="Finished runs in Questlog\'s log take what Aleks\'s own character spent (up to 120) from friends\' characters in the party; Aleks\'s characters are read from the game">Runs from Questlog</span>' + partyFull(p.members, now)
       + '</div>';
     html += '<div class="party art-' + (d.art || d.id) + (i === active ? " active" : "") + '" data-p="' + i + '">'
       + '<div class="party-h" data-sel="' + i + '"><h3>Party ' + (i + 1) + '</h3><span class="pd">' + esc(d.name) + (d.mode === "Hard" ? ' · Hard' : '') + (d.stage ? ' · Stage ' + d.stage : '') + ' · ' + gateTxt(d) + '+ · ' + esc(d.drops) + '</span>'
@@ -892,7 +905,7 @@ function renderEnergy(){
     html += '<tr' + (first ? ' class="pfirst"' : '') + '><td>' + (first ? esc(c.player) : '') + '</td>'
       + '<td><div class="ename">' + glyph(c.cls, true) + esc(c.name) + '</div></td>';
     if (e){
-      var toFull = e.value >= e.cap ? 0 : msToNext(now) + (Math.ceil((e.cap - e.value)/STEP) - 1)*PERIOD;
+      var toFull = msToFull(e, now);
       html += '<td><div class="enow">' + e.value + ' <small>/ ' + e.cap + ' · ' + Math.floor(e.value/RUN) + (Math.floor(e.value/RUN) === 1 ? ' run' : ' runs') + (xr > 0 ? '<sup class="xs">+' + xr + '</sup>' : '') + '</small></div><div class="bar' + (e.value >= e.cap ? " full" : "") + '"><i style="width:' + Math.min(100, Math.round(e.value/e.cap*100)) + '%"></i></div></td>'
         + '<td class="mono">' + (toFull ? dur(toFull) : "full") + '</td><td class="mono" style="color:var(--muted);font-size:.78rem">' + dur(Math.max(60000, now - (e.at || now))) + ' ago' + (au ? '<span class="autotag" title="Read from the game by the Questlog app on Aleks\'s PC">Questlog</span>' : '') + '</td>';
     } else {
