@@ -785,9 +785,9 @@ function partyFull(names, now){
   l.sort(function(a, b){ return a.ms - b.ms || b.v - a.v; });
   var best = l[0], same = l.filter(function(x){ return x.ms === best.ms; }), t = new Date(now + best.ms), o = {timeZone: TZ};
   var day = t.toLocaleDateString("en-GB", Object.assign({weekday: "short", day: "numeric", month: "short"}, o)).replace(",", ""), hour = t.toLocaleTimeString("en-GB", Object.assign({hour: "2-digit", minute: "2-digit"}, o));
-  var who = same.length === l.length && l.length > 1 ? "all" : best.n + (same.length > 1 ? " +" + (same.length - 1) : "");
+  var who = same.length === l.length && l.length > 1 ? "" : best.n + (same.length > 1 ? " +" + (same.length - 1) : "");
   return '<span class="pfull' + (!best.ms ? " now" : best.ms < 24*3600e3 ? " soon" : "") + '" title="' + (best.ms ? 'Full in ' + dur(best.ms) : 'At the cap') + ', first in this party: ' + esc(same.map(function(x){ return x.n + " " + x.v + "/" + x.cap; }).join(", ")) + '. Energy regenerated at the cap is lost.">⚡ '
-    + (best.ms ? 'full <b>' + day + '</b> ' + hour : '<b>full now</b>') + ' · ' + esc(who) + '</span>';
+    + (best.ms ? 'full <b>' + day + '</b> ' + hour : '<b>full now</b>') + (who ? ' · ' + esc(who) : '') + '</span>';
 }
 function dur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); m = m % 60; return h >= 24 ? Math.floor(h/24) + "d " + (h % 24) + "h" : (h ? h + "h " : "") + m + "m"; }
 
@@ -795,14 +795,14 @@ function dur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); m = m % 60;
 function renderDungeons(){
   var cur = parties[active] ? parties[active].dungeon : null, sel = cur ? dungeon(cur) : null, html = '<div class="tier">Conquest</div>';
   function block(g, sub, on, buttons){
-    return '<div class="tblock art-' + g.key + (on ? " sel" : "") + '"><span class="boss boss-' + g.key + '" aria-hidden="true"></span><div class="dn">' + esc(g.name) + '</div><div class="bossn">' + esc(g.boss) + '</div><div class="dd">' + esc(sub) + '</div><div class="stages">' + buttons.html + '</div>'
+    return '<div class="tblock art-' + g.key + (on ? " sel" : "") + '" title="' + esc(sub) + '"><span class="boss boss-' + g.key + '" aria-hidden="true"></span><div class="dn">' + esc(g.name) + '</div><div class="bossn">' + esc(g.boss) + '</div>' + (g.opens ? '<div class="dd">opens ' + esc(g.opens) + '</div>' : '') + '<div class="stages">' + buttons.html + '</div>'
       + (on && sel.kinah ? '<div class="dd">' + kfmt(sel.kinah*RUN/CUBE) + ' kinah per run</div>' : '') + '</div>';
   }
   html = '<div class="tier">Season 2 · Expedition · entry by combat power</div>';
   S2GROUPS.forEach(function(g){
     var on = !!(sel && sel.cgroup === g.key), b = "";
     g.modes.forEach(function(m){ b += '<button type="button" class="stbtn' + (cur === m.id ? " sel" : "") + '" data-d="' + m.id + '"><b>' + m.mode + '</b>' + kfmt(m.cp) + '</button>'; });
-    html += block(g, g.drops + (g.opens ? ' · opens ' + g.opens : ''), on, {html: b, n: g.modes.length});
+    html += block(g, g.drops, on, {html: b, n: g.modes.length});
   });
   html += '<div class="tier">Season 2 · Transcendence</div>';
   S2TGROUPS.forEach(function(g){
@@ -857,7 +857,7 @@ function renderParties(){
       + '<span class="autorun" title="Finished runs in Questlog\'s log take what Aleks\'s own character spent (up to 120) from friends\' characters in the party; Aleks\'s characters are read from the game">Runs from Questlog</span>' + partyFull(p.members, now)
       + '</div>';
     html += '<div class="party art-' + (d.art || d.id) + (i === active ? " active" : "") + '" data-p="' + i + '">'
-      + '<div class="party-h" data-sel="' + i + '"><h3>Party ' + (i + 1) + '</h3><span class="pd">' + esc(d.name) + (d.mode === "Hard" ? ' · Hard' : '') + (d.stage ? ' · Stage ' + d.stage : '') + ' · ' + gateTxt(d) + '+ · ' + esc(d.drops) + '</span>'
+      + '<div class="party-h" data-sel="' + i + '"><h3>Party ' + (i + 1) + '</h3><span class="pd">' + esc(d.name) + (d.mode === "Hard" ? ' · Hard' : '') + (d.stage ? ' · Stage ' + d.stage : '') + ' · ' + gateTxt(d) + '+</span>'
       + '<span class="pact"><button type="button" class="chipbtn mv" data-mv="' + i + ':-1"' + (i ? '' : ' disabled') + ' title="Move up" aria-label="Move party ' + (i + 1) + ' up">↑</button><button type="button" class="chipbtn mv" data-mv="' + i + ':1"' + (i < parties.length - 1 ? '' : ' disabled') + ' title="Move down" aria-label="Move party ' + (i + 1) + ' down">↓</button><button type="button" class="chipbtn" data-clear="' + i + '">clear</button><button type="button" class="chipbtn" data-del="' + i + '">remove</button></span></div>'
       + '<div class="slots">' + slots + '</div><div class="party-f">' + foot + '</div>' + kin + run + '</div>';
   });
