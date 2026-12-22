@@ -1854,6 +1854,7 @@ function dvManual(g, fromB){
     out[k[0]] = {manual: Math.max(1, Math.min(10, raw)), odd: raw < 1 || raw > 10, gear: gear[k[0]] || 0, board: bd}; });
   return out;
 }
+var DV_KEEP_MANUAL = {Cleric: 1};   /* Aleks 2026-12-22: Cleric actives stay at manual 10, the boards do the optimising; never suggest lowering them */
 /* after the board plan: actives left above a breakpoint can drop manual levels; the points saved can go to passives below 10 */
 function dvSkillPoints(g, fromB, plan, cls){
   var man = dvManual(g, fromB), sug = {}, ps = dvPassShare(cls), lower = [], raise = [], up = [], saved = 0;
@@ -1869,7 +1870,7 @@ function dvSkillPoints(g, fromB, plan, cls){
         var nx = DV_BP.filter(function(x){ return x > lv; })[0], d = nx - lv;
         if (d <= 3 && m.manual + d <= 10){ var cu = 0; for (var l2 = m.manual + 1; l2 <= m.manual + d; l2++) cu += spCost(l2); up.push({s: k[0], from: m.manual, to: m.manual + d, lv: lv, nl: nx, cost: cu}); }
       }
-      if (target != null && lv > target){ var n = Math.min(lv - target, m.manual - 1);
+      if (!DV_KEEP_MANUAL[cls] && target != null && lv > target){ var n = Math.min(lv - target, m.manual - 1);
         if (n > 0){ var sv = spSave(m.manual, n); saved += sv; lower.push({s: k[0], from: m.manual, to: m.manual - n, lv: lv, nl: lv - n, save: sv, off: !eq}); } }
     } else if (m.manual < 10){
       var sh = ps[k[0]]; if (sh == null || sh >= 0.4){ var cost = 0; for (var l = m.manual + 1; l <= 10; l++) cost += spCost(l); raise.push({s: k[0], from: m.manual, cost: cost, share: sh}); }
