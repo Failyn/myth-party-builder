@@ -588,6 +588,18 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
 .autorun{font-size:.74rem;color:var(--muted)}
 .autonote{font-size:.74rem;color:var(--muted)}
 .xauto{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--extra)}
+.cpw{max-width:1180px;margin:0 auto}.cpscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-top:10px}
+.cptbl{width:100%;border-collapse:collapse;font-size:.84rem}.cptbl th{padding:8px 8px}.cptbl th.r{text-align:right}.cptbl td{padding:5px 8px}
+.cptbl tr.pl td{font-size:.7rem;color:var(--muted);background:var(--surface-2);padding:4px 10px}
+.cptbl .cprow{cursor:pointer}.cptbl .cprow:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}.cptbl .cprow.sel td{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.cptbl .cprow button{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;font-weight:600;text-align:left}
+.cpw .n i{font-style:normal;color:var(--extra)}.cpw .cpv{color:var(--accent-2)}.cpw .gap{color:var(--bad)}.cpw .mid{color:var(--muted)}.cpw td.ok{color:var(--good)}.cpw .need{font-weight:600}
+.cptbl .sts b{display:inline-block;min-width:24px;text-align:center;font:500 .72rem var(--mono);border-radius:5px;padding:2px 3px;margin-right:3px;background:var(--chip);color:var(--muted)}
+.cptbl .sts .s2{color:var(--ink)}.cptbl .sts .s3{background:color-mix(in srgb,var(--extra) 24%,transparent);color:var(--ink)}.cptbl .sts .s4{background:color-mix(in srgb,var(--accent-2) 30%,transparent);color:var(--ink)}
+.cpdet{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:14px 16px;margin-top:14px}.cpcols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}
+.cpdet h3{font-size:1rem}.cpdet h3 small{font:400 .72rem var(--body);color:var(--muted);margin-left:6px}.cpnote{margin:6px 0 8px;font-size:.88rem}.cpfoot{margin:10px 0 0;font-size:.78rem;color:var(--muted)}
+.cpst{width:100%;border-collapse:collapse;font-size:.86rem}.cpst td{padding:6px 4px;white-space:normal}.cpst td.n{white-space:nowrap}.cpst td small{display:block;font:400 .72rem var(--body);color:var(--muted)}
+@media (max-width:760px){.cpcols{grid-template-columns:1fr;gap:18px}}
 .empty-state{border:1px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted)}
 
 @media (max-width:1020px){
@@ -609,6 +621,7 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
     <button class="tabbtn" type="button" data-tab="energy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Energy</button>
     <button class="tabbtn" type="button" data-tab="planner" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Planner</button><!-- hidden for now (Aleks, 2026-11-01); remove "hidden" and allow "planner" in the tab restore below to bring it back -->
     <button class="tabbtn" type="button" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progress</button>
+    <button class="tabbtn" type="button" data-tab="cpplan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l6-6 6 6M6 10l6-6 6 6"/></svg>CP plan</button>
     <button class="tabbtn" type="button" data-tab="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Equipment</button>
     <button class="tabbtn" type="button" data-tab="runs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>Runs</button>
     <button class="tabbtn" type="button" data-tab="ilplan" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Ilvl plan</button><!-- hidden for now (Aleks, 2026-11-30); remove "hidden" and allow "ilplan" in the tab restore below to bring it back -->
@@ -641,6 +654,8 @@ button.acard:hover,button.acard.on{border-color:var(--g);box-shadow:inset 0 0 0 
   <div id="panel-mine" hidden><div id="mine"><div class="empty-state">Loading…</div></div></div>
 
   <div id="panel-runs" hidden><div id="runs"><div class="empty-state">Loading the run log…</div></div></div>
+
+  <div id="panel-cpplan" hidden><div id="cpplan"><div class="empty-state">Loading…</div></div></div>
 
   <div id="panel-gear" hidden><div id="gear"><div class="empty-state">Loading the roster…</div></div></div>
 
@@ -999,7 +1014,7 @@ document.addEventListener("click", function(ev){
   if (ev.target.closest("input, select, label")) return;
 
   if (gearOpen && !ev.target.closest(".icard, [data-gi]")){ gearOpen = null; renderGear(); }
-  var t = ev.target.closest("button, [data-sel]"); if (!t) return;
+  var t = ev.target.closest("button, [data-sel]") || (ev.target.closest(".cprow") || document.createElement("i")).querySelector("button"); if (!t) return;
   var d = t.dataset;
   if (d.tab){ setTab(d.tab); return; }
   if (t.id === "lockbtn"){ if (unlocked){ notice("Editing is unlocked on this device."); } else askPass(); return; }
@@ -1009,6 +1024,8 @@ document.addEventListener("click", function(ev){
   if (d.rw){ runWeek = Math.max(0, runWeek + (+d.rw)); renderRuns(); return; }
   if (d.gc){ gearSel = d.gc; gearOpen = null; renderGear(); var sh = $("sheet"); if (sh && sh.getBoundingClientRect().top > innerHeight) sh.scrollIntoView({behavior: "smooth", block: "start"}); return; }
   if (d.gi){ gearClick(d.gi); return; }
+  if (d.cpt){ cpT = +d.cpt; try { localStorage.setItem("myth-builder:cptarget", cpT); } catch (e) {} renderCp(); return; }
+  if (d.cpc){ cpSel = d.cpc; renderCp(); var cd = $("cpdet"); if (cd && cd.getBoundingClientRect().top > innerHeight - 120) cd.scrollIntoView({behavior: "smooth", block: "nearest"}); return; }
   if (d.gmode){ gearMode = d.gmode; gearOpen = null; try { localStorage.setItem("myth-builder:gmode", gearMode); } catch (e) {} renderGear(); return; }
   if (d.dvb != null){ dvBoard = +d.dvb; renderGear(); return; }
   if (d.mkadd){ mkAdd(); return; }
@@ -2464,11 +2481,108 @@ function renderMarket(){
   el.innerHTML = html;
 }
 var TABS_OFF = {market: 1, mine: 1};   /* hidden tabs (Aleks, 2026-12-21) */
+/* ---- CP plan: what each alt is missing on the way to a combat power gate (Aleks, 25 Dec 2026) ----
+   Stigmas are exact: every shard = 100 CP plus a bonus at 5/10/15/20 (+500/1,000/1,500/2,000); checked against the CP jumps in our own
+   history (10->15 = 3,500, 14->15 = 1,900, 19->20 = 2,800, 16->20 = 5,200). Everything else is an estimate [low, middle, high] from a fit
+   over ~70 Global characters (ours + public profiles, 25 Dec 2026). NC publishes no formula. */
+var CP_TARGETS = [180000, 200000, 210000, 220000], CP_SHARDS = 390, CP_SLOTS = 6;   /* 390 = what all four mains have: 5 at 20 + 1 at 10 */
+var CPE = {atk: [19, 27, 36], amp: [300, 700, 1200], ariel: [70, 105, 135], board: [30, 60, 95], god: [40, 60, 80], card: [50, 200, 400], gold: [0, 450, 900], amulet: [100, 300, 600], belt: [100, 200, 350]};
+var CP_ARIEL = 113, CP_BOARD = 416, CP_GODS = 480;   /* mains' Ariel nodes, full main boards, best god stat total among the alts */
+var CP_ACC = [["Necklace", "Necklace"], ["Earring1", "Earring"], ["Earring2", "Earring"], ["Ring1", "Ring"], ["Ring2", "Ring"]];
+var cpT = 180000, cpSel = null, cpGear = null, cpAt = 0, cpBusy = false, cpErr = false, fetchCpGear = null;
+try { var ct0 = +localStorage.getItem("myth-builder:cptarget"); if (CP_TARGETS.indexOf(ct0) >= 0) cpT = ct0; } catch (e) {}
+function stShards(l){ var n = 0; for (var k = 1; k <= Math.min(l, 20); k++) n += k <= 5 ? 1 : k <= 10 ? 2 : k <= 15 ? 4 : 8; return n; }
+function stCp(l){ return stShards(l)*100 + (l >= 5 ? 500 : 0) + (l >= 10 ? 1000 : 0) + (l >= 15 ? 1500 : 0) + (l >= 20 ? 2000 : 0); }
+function cpStigmas(g){ return (g && g.skills || []).filter(function(k){ return k[3] === "Stigma" && k[2] > 0; }).map(function(k){ return {n: k[0], ic: k[1], l: Math.min(20, k[2])}; }).sort(function(a, b){ return b.l - a.l; }).slice(0, CP_SLOTS); }
+/* fewest shards that add at least `need` CP (all level combinations are tried); without enough shards, everything up to the cap */
+function cpShardPlan(st, need){
+  var list = st.slice(); while (list.length < CP_SLOTS) list.push({n: "", ic: "", l: 0});
+  var used = list.reduce(function(a, s){ return a + stShards(s.l); }, 0), cap = Math.max(0, CP_SHARDS - used), best = [{g: 0, to: []}];
+  list.forEach(function(s){
+    var next = [];
+    best.forEach(function(b, c){ if (!b) return;
+      for (var l = s.l; l <= 20; l++){ var cc = c + stShards(l) - stShards(s.l); if (cc > cap) break;
+        var gg = b.g + stCp(l) - stCp(s.l); if (!next[cc] || next[cc].g < gg) next[cc] = {g: gg, to: b.to.concat([l])}; } });
+    best = next;
+  });
+  var pick = null, top = null, cost = 0;
+  for (var c = 0; c <= cap; c++){ var b = best[c]; if (!b) continue; if (!top || b.g > top.g) top = {g: b.g, to: b.to, c: c}; if (!pick && b.g >= need) pick = {g: b.g, to: b.to, c: c}; }
+  var r = pick || top || {g: 0, to: list.map(function(s){ return s.l; }), c: 0};
+  return {used: used, left: cap, max: top ? top.g : 0, enough: !!pick, cost: r.c, gain: r.g,
+    steps: list.map(function(s, i){ return {n: s.n, ic: s.ic, from: s.l, to: r.to[i], cost: stShards(r.to[i]) - stShards(s.l), gain: stCp(r.to[i]) - stCp(s.l)}; }).filter(function(x){ return x.to > x.from; }).sort(function(a, b){ return b.gain/b.cost - a.gain/a.cost; })};
+}
+function cpMul(e, n){ return [e[0]*n, e[1]*n, e[2]*n]; }
+function cpGaps(c, g){
+  var out = [], s = g.slots, add = function(t, why, e){ if (e[1] >= 100) out.push({t: t, why: why, e: e}); };
+  [["MainHand", "Weapon"], ["SubHand", "Guard"]].forEach(function(w){ var it = s[w[0]]; if (!it) return;
+    if (it.e < 15) add(w[1] + " +" + it.e + " → +15", "+10 Attack per level", cpMul(CPE.atk, 10*(15 - it.e)));
+    if (it.x < 2 && it.e <= 15) add(w[1] + " amplify " + it.x + " → 2", (it.e < 15 ? "after +15; " : "") + "most of our alts have 2", cpMul(CPE.amp, 2 - it.x)); });
+  var ac = CP_ACC.filter(function(a){ return s[a[0]] && s[a[0]].e < 15; });
+  if (ac.length){ var lv = ac.reduce(function(n, a){ return n + 15 - s[a[0]].e; }, 0); add(ac.length + " of 5 accessories to +15", "+35 Attack each from +10", cpMul(CPE.atk, 7*lv)); }
+  if (c.bn && c.bn.length > 4 && c.bn[4] < CP_ARIEL) add("Ariel board " + c.bn[4] + " → " + CP_ARIEL + " nodes", "mains have about " + CP_ARIEL + "; Ariel Fragments from old Hard dungeons", cpMul(CPE.ariel, CP_ARIEL - c.bn[4]));
+  if (c.dvPts && c.dvPts < CP_BOARD) add("Main boards " + c.dvPts + " → " + CP_BOARD + " points", "crystals still to buy", cpMul(CPE.board, CP_BOARD - c.dvPts));
+  if (c.gods && CP_GODS - c.gods >= 10) add("God stats " + c.gods + " → " + CP_GODS, "Pantheon artwork and cards; best alts have about " + CP_GODS, cpMul(CPE.god, CP_GODS - c.gods));
+  var cards = [1, 2, 3, 4, 5].map(function(n){ return s["Arcana" + n]; }), ng = cards.filter(function(x){ return !x || x.g !== "Unique"; }).length;
+  var cl = cards.slice(0, 3).reduce(function(n, x){ return n + (x ? Math.max(0, 5 - x.e) : 5); }, 0);
+  if (ng) add(ng + (ng > 1 ? " cards" : " card") + " not gold yet", "the first five card slots", cpMul(CPE.gold, ng));
+  if (cl) add("First three cards to level 5", cl + (cl > 1 ? " levels" : " level") + " missing", cpMul(CPE.card, cl));
+  if (s.Amulet && s.Amulet.e < 10) add("Amulet +" + s.Amulet.e + " → +10", "+30 Penetration per level", cpMul(CPE.amulet, (10 - s.Amulet.e)/10));
+  if (s.Belt && s.Belt.e < 10) add("Belt +" + s.Belt.e + " → +10", "Defense and HP only", cpMul(CPE.belt, (10 - s.Belt.e)/10));
+  return out.sort(function(a, b){ return b.e[1] - a.e[1]; });
+}
+function cpRound(v){ return Math.round(v/100)*100; }
+function cpOdd(c, sp){ return sp.used < 100 && cpOf(c) > 150000; }   /* page read in the middle of a stigma reset */
+function loadCpGear(){
+  if (cpBusy || !fetchCpGear || Date.now() - cpAt < 5*60000) return;
+  cpBusy = true;
+  fetchCpGear(function(rows){ cpBusy = false; cpErr = false; cpAt = Date.now(); cpGear = {};
+    rows.forEach(function(r){ var i = r.id.lastIndexOf("~"), k = r.id.slice(0, i), s = r.id.slice(i + 1), g = cpGear[k] = cpGear[k] || {slots: {}, skills: []}; if (s === "_") g.skills = r.s || []; else g.slots[s] = {n: r.n, g: r.g, e: +r.e || 0, x: +r.x || 0, l: +r.l || 0}; });
+    renderCp(); }, function(){ cpBusy = false; cpErr = true; cpAt = Date.now() - 4*60000; renderCp(); });
+}
+function renderCp(){
+  var el = $("cpplan"); if (!el || $("panel-cpplan").hidden) return;
+  loadCpGear();
+  if (!chars.length || !cpGear){ el.innerHTML = '<div class="empty-state">' + (cpErr ? 'Could not load the gear. Open the tab again in a minute.' : 'Loading everyone\'s gear…') + '</div>'; return; }
+  var rows = chars.filter(function(c){ return !c.main; }).map(function(c){ var g = cpGear[c._id || c.name] || {slots: {}, skills: []}, st = cpStigmas(g), need = Math.max(0, cpT - cpOf(c)), sp = cpShardPlan(st, need); return {c: c, g: g, st: st, need: need, sp: sp, odd: cpOdd(c, sp), gaps: cpGaps(c, g)}; });
+  if (!rows.length) return;
+  if (!cpSel || !rows.some(function(r){ return r.c.name === cpSel; })) cpSel = rows.slice().sort(function(a, b){ return (a.need ? a.need : 1e9) - (b.need ? b.need : 1e9); })[0].c.name;
+  var done = rows.filter(function(r){ return !r.need; }).length, k = function(v){ return v/1000 + "k"; };
+  var cell = function(txt, cls, tip){ return '<td class="n ' + (cls || '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + txt + '</td>'; };
+  var html = '<div class="cpw"><div class="sheet-h"><h2>Road to ' + k(cpT) + '</h2><span class="gmode">' + CP_TARGETS.map(function(t){ return '<button type="button" data-cpt="' + t + '" class="' + (t === cpT ? 'on' : '') + '" aria-pressed="' + (t === cpT) + '">' + k(t) + '</button>'; }).join("") + '</span><span class="when">' + done + ' of ' + rows.length + ' alts there</span></div>'
+    + '<div class="cpscroll"><table class="dvtbl cptbl"><thead><tr><th>Character</th><th class="r">CP</th><th class="r">Missing</th><th class="r" title="Fewest stigma shards that reach the target on their own">Shards needed</th><th>Stigmas</th><th class="r" title="Shards invested; all four mains have 390">Invested</th><th class="r">Weapon</th><th class="r">Guard</th><th class="r" title="Necklace, earrings and rings at +15">Acc. +15</th><th class="r" title="Points on the four main Daevanion boards">Boards</th><th class="r" title="Open nodes on the Ariel board; mains have about 113">Ariel</th><th class="r" title="Gold cards in the first five slots">Gold cards</th></tr></thead><tbody>';
+  var pl = null;
+  rows.forEach(function(r){
+    var c = r.c, s = r.g.slots, w = function(it){ return it ? '+' + it.e + (it.x ? '<i>+' + it.x + '</i>' : '') : '–'; }, wc = function(it){ return !it ? '' : it.e < 15 ? 'gap' : it.x < 2 && it.e === 15 ? 'mid' : 'ok'; };
+    if (c.player !== pl){ pl = c.player; html += '<tr class="pl"><td colspan="12">' + esc(pl) + '</td></tr>'; }
+    var acc = CP_ACC.filter(function(a){ return s[a[0]] && s[a[0]].e >= 15; }).length, gold = [1, 2, 3, 4, 5].filter(function(n){ return s["Arcana" + n] && s["Arcana" + n].g === "Unique"; }).length, ar = c.bn && c.bn.length > 4 ? c.bn[4] : null;
+    html += '<tr class="cprow' + (c.name === cpSel ? ' sel' : '') + '"><td><button type="button" data-cpc="' + esc(c.name) + '">' + glyph(c.cls, true) + '<span>' + esc(c.name) + '</span></button></td>'
+      + cell(num(cpOf(c)), 'cpv') + (r.need ? cell(num(r.need), 'need') : cell('✓', 'ok'))
+      + (!r.need ? cell('', '') : r.odd ? cell('?', 'mid', 'The official page shows almost no stigma levels for this combat power; probably read during a stigma reset') : r.sp.enough ? cell(num(r.sp.cost), '') : cell('over ' + r.sp.left, 'mid', 'Shards alone are not enough: all ' + r.sp.left + ' left give ' + num(r.sp.max) + ' CP'))
+      + '<td class="sts">' + r.st.map(function(x){ return '<b class="s' + (x.l >= 20 ? 4 : x.l >= 15 ? 3 : x.l >= 10 ? 2 : 1) + '" title="' + esc(x.n) + '">' + x.l + '</b>'; }).join("") + '</td>' + cell(r.sp.used, r.odd ? 'mid' : '')
+      + cell(w(s.MainHand), wc(s.MainHand)) + cell(w(s.SubHand), wc(s.SubHand)) + cell(acc + '/5', acc ? '' : 'mid') + cell(c.dvPts || '–', c.dvPts >= CP_BOARD ? 'ok' : c.dvPts < 390 ? 'gap' : '') + cell(ar == null ? '–' : ar, ar == null ? '' : ar < 30 ? 'gap' : ar >= 90 ? 'ok' : '') + cell(gold + '/5', gold === 5 ? 'ok' : 'mid') + '</tr>';
+  });
+  html += '</tbody></table></div>';
+  var r = rows.filter(function(x){ return x.c.name === cpSel; })[0], sp = r.sp, c = r.c;
+  if (!r.need) sp = cpShardPlan(r.st, 1);
+  var sum = r.gaps.reduce(function(a, x){ return [a[0] + x.e[0], a[1] + x.e[1], a[2] + x.e[2]]; }, [0, 0, 0]);
+  html += '<div class="cpdet" id="cpdet"><div class="sheet-h"><h2>' + esc(c.name) + '</h2><span class="when">' + num(cpOf(c)) + ' CP · ' + (r.need ? num(r.need) + ' to ' + k(cpT) : 'past ' + k(cpT)) + '</span></div><div class="cpcols"><div><h3>Stigmas <small>measured</small></h3>';
+  if (r.odd) html += '<p class="cpnote">The official page shows only ' + r.sp.used + ' shards on ' + esc(c.name) + ', far too few for ' + num(cpOf(c)) + ' CP. It was probably read during a stigma reset; relog and check again after the next hourly update.</p>';
+  else if (!sp.steps.length) html += '<p class="cpnote">All ' + CP_SHARDS + ' shards are in.</p>';
+  else html += '<p class="cpnote">' + (!r.need ? 'Cheapest next step:' : sp.enough ? '<b>' + sp.cost + ' shards</b> are enough on their own (' + sp.used + ' of ' + CP_SHARDS + ' invested):' : 'Shards alone fall short: all ' + sp.left + ' left give ' + num(sp.max) + ' CP.') + '</p><table class="dvtbl cpst"><tbody>'
+    + sp.steps.map(function(x){ return '<tr><td><span class="si">' + (x.ic ? '<img alt="" src="' + esc(x.ic) + '">' : '') + esc(x.n || 'Another stigma') + '</span></td><td class="n">' + x.from + ' → <b>' + x.to + '</b></td><td class="n">' + x.cost + (x.cost > 1 ? ' shards' : ' shard') + '</td><td class="n cpv">+' + num(x.gain) + '</td></tr>'; }).join("") + '</tbody></table>';
+  html += '<p class="cpfoot">Each shard is 100 CP, plus a bonus on reaching level 5 (+500), 10 (+1,000), 15 (+1,500) and 20 (+2,000). Finish a step before starting the next.</p></div>'
+    + '<div><h3>Everything else <small>estimates</small></h3>';
+  if (!r.gaps.length) html += '<p class="cpnote">No gaps found.</p>';
+  else html += '<p class="cpnote">All of it together: about <b>+' + num(cpRound(sum[1])) + '</b> CP.</p><table class="dvtbl cpst"><tbody>' + r.gaps.map(function(x){ return '<tr><td>' + esc(x.t) + '<small>' + esc(x.why) + '</small></td><td class="n cpv">≈ +' + num(cpRound(x.e[1])) + '<small>' + num(cpRound(x.e[0])) + ' to ' + num(cpRound(x.e[2])) + '</small></td></tr>'; }).join("") + '</tbody></table>';
+  html += '<p class="cpfoot">Skip armor above +10: boots from +10 to +15 gave Beta 75 CP. Soul binding lines and skill levels also count, but are not measured here.</p></div></div></div></div>';
+  el.innerHTML = html;
+}
 function setTab(name){
   if (TABS_OFF[name] || (name === "mine" && !unlocked)) name = "builder";
   Array.prototype.forEach.call(document.querySelectorAll(".tabbtn"), function(b){ b.classList.toggle("active", b.dataset.tab === name); });
-  ["builder", "energy", "planner", "progress", "gear", "runs", "ilplan", "market", "mine"].forEach(function(n){ $("panel-" + n).hidden = n !== name; });
+  ["builder", "energy", "planner", "progress", "gear", "runs", "ilplan", "market", "mine", "cpplan"].forEach(function(n){ $("panel-" + n).hidden = n !== name; });
   if (name === "market") renderMarket();
+  if (name === "cpplan") renderCp();
   if (name === "ilplan") renderIlPlan();
   if (name === "mine") renderMine();
   if (name === "runs") loadRuns();
@@ -2476,7 +2590,7 @@ function setTab(name){
   if (name === "gear") renderGear();
   try { localStorage.setItem("myth-builder:tab", name); } catch (e) {}
 }
-try { var t0 = localStorage.getItem("myth-builder:tab"); if (t0 === "energy" || t0 === "progress" || t0 === "gear" || t0 === "runs" || t0 === "market") setTab(t0); } catch (e) {}
+try { var t0 = localStorage.getItem("myth-builder:tab"); if (t0 === "energy" || t0 === "progress" || t0 === "cpplan" || t0 === "gear" || t0 === "runs" || t0 === "market") setTab(t0); } catch (e) {}
 
 /* ---- boot ---- */
 renderBuilder(); renderEnergy(); renderClock();
@@ -2535,6 +2649,9 @@ fetchGear = function(id, ok, bad){  /* gear is stored as '<id>~_' (worn slots) p
     ok([{data: {at: meta.at, skills: meta.skills || [], boards: boards, items: (meta.slots || []).map(function(sl){ return by[sl]; }).filter(Boolean)}}]);
   }).then(null, bad);
 };
+fetchCpGear = function(ok, bad){  /* every worn item in short form (no details) + the skill lists, for the CP plan tab */
+  fetch(SB.url + "/rest/v1/docs?select=id,n:data->>name,g:data->>grade,e:data->enchant,x:data->exceed,l:data->d->level,s:data->skills&coll=eq.gear&id=like.*~*&id=not.like.*~dv*", {headers: hdr()}).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }).then(ok).then(null, bad);
+};
 fetchDvShare = function(ok, bad){  /* gear/zz_dvshare (per class, how often alts open each skill's board tiles) and gear/zz_dvplan (hourly suggestions summary) */
   fetch(SB.url + "/rest/v1/docs?select=id,data&coll=eq.gear&id=in.(zz_dvshare,zz_dvplan)", {headers: hdr()}).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }).then(function(rows){ var o = {}; rows.forEach(function(x){ o[x.id] = x.data; }); ok(o); }).then(null, bad);
 };
@@ -2563,6 +2680,7 @@ function start(){
     if (!typing()){ renderBuilder(); renderEnergy(); }
     if (!document.querySelector("#progress .prog")) renderProgress();
     if (!document.querySelector("#gear .gearv")) renderGear();
+    if (!document.querySelector("#cpplan .cpw")) renderCp();
     if (!$("panel-runs").hidden && !runs) loadRuns();
   });
   db.collection("energy").onSnapshot(function(s){

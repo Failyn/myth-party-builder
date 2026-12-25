@@ -40,6 +40,9 @@ MAX_SAMPLES = 3     # how many times to ask when the number looks wrong
 ACCEPT_AFTER = 72   # hourly runs showing the same lower number before it is believed
 
 
+GOD_STATS = ("Justice", "Freedom", "Illusion", "Life", "Time", "Destruction", "Death", "Wisdom", "Destiny", "Space")
+
+
 def read_once(cid):
     info = get_json("https://aion2.plaync.com/api/character/info",
                     {"region": REGION, "lang": "en-US", "characterId": cid, "serverId": SERVER})
@@ -47,6 +50,8 @@ def read_once(cid):
     boards = (info.get("daevanion") or {}).get("boardList") or []
     info["profile"]["_dv"] = sum(int(b.get("openNodeCount") or 0) for b in boards)   # open Daevanion nodes, all boards
     info["profile"]["_dvBoards"] = [b.get("id") for b in boards][:4]                   # the four main boards
+    info["profile"]["_bn"] = [int(b.get("openNodeCount") or 0) for b in boards]        # open nodes per board (5th = Ariel)
+    info["profile"]["_gods"] = sum(int(s.get("value") or 0) for s in info["stat"]["statList"] if s.get("type") in GOD_STATS)
     info["profile"]["_dvNames"] = {b.get("id"): b.get("name", "") for b in boards}
     return info["profile"], (il[0] if il else 0)
 
@@ -96,7 +101,8 @@ def fetch(entry, prev, need_boards=False):
            "level": profile["characterLevel"], "il": il, "cp": profile["combatPower"] or (prev or {}).get("cp", 0),
            "main": bool(entry.get("main")), "order": entry["order"], "cid": cid,
            "img": profile.get("profileImage") or (prev or {}).get("img", ""),
-           "dv": profile.get("_dv") or (prev or {}).get("dv", 0)}
+           "dv": profile.get("_dv") or (prev or {}).get("dv", 0),
+           "bn": profile.get("_bn") or (prev or {}).get("bn", []), "gods": profile.get("_gods") or (prev or {}).get("gods", 0)}
     # main-board points only change when tiles change, so the board details are read again only then
     # (and once for characters whose boards are not saved yet)
     if doc["dv"] and (doc["dv"] != (prev or {}).get("dv") or "dvPts" not in (prev or {}) or need_boards):
