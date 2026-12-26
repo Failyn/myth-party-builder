@@ -63,6 +63,9 @@ button{cursor:pointer}
 
 /* dungeon rail */
 .dlist{display:flex;flex-direction:column;gap:6px}
+.s1tog{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.85rem;font-weight:600;text-align:left}
+.s1tog:hover{border-color:var(--accent)}.s1tog small{margin-left:auto;font:400 .74rem var(--body);color:var(--muted)}
+.s1tog svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.s1tog[aria-expanded="true"] svg{transform:rotate(90deg)}
 .tier{font-family:var(--mono);font-size:.64rem;color:var(--muted);margin:8px 0 2px}
 .tblock{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:112px}
 .tblock::before{content:"";position:absolute;inset:0;background-size:cover;background-position:center;opacity:.2;pointer-events:none}
@@ -679,7 +682,7 @@ var TZ = "Europe/Amsterdam", STEP = 15, PERIOD = 3*3600*1000, CUBE = 40;
 /* Season 2 (16 Dec 2026): entry is by combat power (preview pages, Dec 2026; kinah per cube not published yet) */
 var S2GROUPS = [
   {key:"cradle", boss:"Afflicted Bakarma", name:"Cradle of Nihility", drops:"Bakarma weapons & accessories, Ancient Spirit Heroic", min:1, modes:[{id:"cradle", mode:"Normal", cp:180000, kinah:570000}, {id:"cradleH", mode:"Hard", cp:220000, kinah:720000}]},
-  {key:"dramata", boss:"Decaying Durvati", name:"Dying Dramata's Nest", drops:"Durvati guards & armor, Ancient Spirit Heroic", min:1, opens:"23 Dec", modes:[{id:"dramata", mode:"Normal", cp:180000}, {id:"dramataH", mode:"Hard", cp:220000}]}
+  {key:"dramata", boss:"Decaying Durvati", name:"Dying Dramata's Nest", drops:"Durvati guards & armor, Ancient Spirit Heroic", min:1, modes:[{id:"dramata", mode:"Normal", cp:180000}, {id:"dramataH", mode:"Hard", cp:220000}]}
 ];
 var S2TGROUPS = [{key:"submerged", boss:"Submerged Emon", name:"Submerged Life Temple", slots:"Arcana (Legend / Unique)", stages:[{stage:1, cp:180000, kinah:600000}, {stage:2, cp:210000, kinah:660000}, {stage:3, cp:240000, kinah:720000}]}];
 /* Season 1 Conquest in Season 2: entry by combat power, Hard 120k CP / 480k per cube (Aleks, 16 Dec 2026) */
@@ -808,6 +811,8 @@ function partyFull(names, now){
 function dur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); m = m % 60; return h >= 24 ? Math.floor(h/24) + "d " + (h % 24) + "h" : (h ? h + "h " : "") + m + "m"; }
 
 /* ---- builder ---- */
+var s1Open = false;   /* Season 1 dungeons are folded away by default (Aleks, 26 Dec 2026) */
+try { s1Open = localStorage.getItem("myth-builder:s1") === "1"; } catch (e) {}
 function renderDungeons(){
   var cur = parties[active] ? parties[active].dungeon : null, sel = cur ? dungeon(cur) : null, html = '<div class="tier">Conquest</div>';
   function block(g, sub, on, buttons){
@@ -826,15 +831,16 @@ function renderDungeons(){
     g.stages.forEach(function(t){ b += '<button type="button" class="stbtn' + (cur === g.key + t.stage ? " sel" : "") + '" data-d="' + g.key + t.stage + '"><b>S' + t.stage + '</b>' + kfmt(t.cp) + '' + '</button>'; });
     html += block(g, g.slots, on, {html: b, n: g.stages.length});
   });
-  html += '<div class="tier">Season 1 · Conquest</div>';
+  html += '<button type="button" class="s1tog" data-s1="1" aria-expanded="' + s1Open + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span>Season 1 dungeons</span><small>' + (s1Open ? 'hide' : (CGROUPS.length + TGROUPS.length) + ' dungeons') + '</small></button>';
+  if (s1Open) html += '<div class="tier">Season 1 · Conquest</div>';
   CGROUPS.forEach(function(g){
-    var on = !!(sel && sel.cgroup === g.key), b = "";
+    var on = !!(sel && sel.cgroup === g.key), b = ""; if (!s1Open && !on) return;
     g.modes.forEach(function(m){ b += '<button type="button" class="stbtn' + (cur === m.id ? " sel" : "") + '" data-d="' + m.id + '"><b>' + m.mode + '</b>' + (m.cp ? kfmt(m.cp) : '?') + '</button>'; });
     html += block(g, g.drops, on, {html: b, n: g.modes.length});
   });
-  html += '<div class="tier">Transcendence · Season 1 dungeons</div>';
+  if (s1Open) html += '<div class="tier">Season 1 · Transcendence</div>';
   TGROUPS.forEach(function(g){
-    var on = !!(sel && sel.group === g.key), b = "";
+    var on = !!(sel && sel.group === g.key), b = ""; if (!s1Open && !on) return;
     TSTAGES.forEach(function(t){ b += '<button type="button" class="stbtn' + (cur === g.key + t.stage ? " sel" : "") + '" data-d="' + g.key + t.stage + '"><b>S' + t.stage + '</b>' + kfmt(t.cp) + '</button>'; });
     html += block(g, g.slots + ", Chalice", on, {html: b, n: TSTAGES.length});
   });
@@ -1025,6 +1031,7 @@ document.addEventListener("click", function(ev){
   if (d.rw){ runWeek = Math.max(0, runWeek + (+d.rw)); renderRuns(); return; }
   if (d.gc){ gearSel = d.gc; gearOpen = null; renderGear(); var sh = $("sheet"); if (sh && sh.getBoundingClientRect().top > innerHeight) sh.scrollIntoView({behavior: "smooth", block: "start"}); return; }
   if (d.gi){ gearClick(d.gi); return; }
+  if (d.s1){ s1Open = !s1Open; try { localStorage.setItem("myth-builder:s1", s1Open ? "1" : "0"); } catch (e) {} renderDungeons(); var sb = document.querySelector(".s1tog"); if (sb) sb.focus({preventScroll: true}); return; }
   if (d.cpt){ cpT = +d.cpt; try { localStorage.setItem("myth-builder:cptarget", cpT); } catch (e) {} renderCp(); return; }
   if (d.cpc){ cpSel = d.cpc; renderCp(); var cd = $("cpdet"); if (cd && cd.getBoundingClientRect().top > innerHeight - 120) cd.scrollIntoView({behavior: "smooth", block: "nearest"}); return; }
   if (d.gmode){ gearMode = d.gmode; gearOpen = null; try { localStorage.setItem("myth-builder:gmode", gearMode); } catch (e) {} renderGear(); return; }
