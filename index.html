@@ -2011,7 +2011,7 @@ function gearClick(slot){
 /* ---- runs tab: cleared energy dungeons from Aleks's Questlog log (sync.ps1 saves them as plan/run~<id>) ---- */
 var runs = null, runsAt = 0, runsBusy = false, fetchRuns = null, runWeek = 0;
 var RUN_NAMES = {Fire_Temple: "Fire Temple", BakronIsland: "Vakron Sky Island", Urugugu_Canyon: "Urugugu Canyon", Draupnir: "Draupnir", Krao_Cave: "Krao Cave", KraoCave: "Krao Cave",
-  FerociousHorn: "Ferocious Horn Den", Ferocious_Horn: "Ferocious Horn Den", FierceHornCave: "Ferocious Horn Den", DeusCenter: "Deus Research Base", Arkanis: "Shattered Arkanis", CradleNihility: "Cradle of Nihility", SunkenTemple: "Submerged Life Temple"};
+  FerociousHorn: "Ferocious Horn Den", Ferocious_Horn: "Ferocious Horn Den", FierceHornCave: "Ferocious Horn Den", DeusCenter: "Deus Research Base", Arkanis: "Shattered Arkanis", CradleNihility: "Cradle of Nihility", DeadDramataNest: "Dying Dramata's Nest", SunkenTemple: "Submerged Life Temple"};
 var RUN_ART = [[/CradleNihility/i, "cradle"], [/Dramata|Durvati/i, "dramata"], [/SunkenTemple/i, "submerged"], [/Horn/i, "horn"], [/Fire_Temple/i, "fire"], [/Bakron|Vakron/i, "vakron"], [/Urugugu/i, "urugugu"], [/Draupnir/i, "draupnir"], [/Krao/i, "krao"], [/Deus/i, "deus"], [/Arkanis/i, "arkanis"]];
 function runArt(ev){ for (var i = 0; i < RUN_ART.length; i++) if (RUN_ART[i][0].test(ev || "")) return RUN_ART[i][1]; return ""; }
 function runBoss(ev){ var k = runArt(ev); return k && ART.boss && ART.boss[k] ? '<span class="rboss boss-' + k + '" aria-hidden="true"></span>' : '<span class="rboss rnone" aria-hidden="true"></span>'; }
