@@ -2539,7 +2539,7 @@ function cpGaps(c, g){
   return out.sort(function(a, b){ return b.e[1] - a.e[1]; });
 }
 function cpRound(v){ return Math.round(v/100)*100; }
-function cpOdd(c, sp){ return sp.used < 100 && cpOf(c) > 150000; }   /* page read in the middle of a stigma reset */
+function cpOdd(c, sp){ return sp.used < 100 && cpOf(c) > 150000; }   /* the official page lists far too few stigma levels for this CP (Mv, stuck like that since at least 25 Dec 2026) */
 function loadCpGear(){
   if (cpBusy || !fetchCpGear || Date.now() - cpAt < 5*60000) return;
   cpBusy = true;
@@ -2565,7 +2565,7 @@ function renderCp(){
     var acc = CP_ACC.filter(function(a){ return s[a[0]] && s[a[0]].e >= 15; }).length, gold = [1, 2, 3, 4, 5].filter(function(n){ return s["Arcana" + n] && s["Arcana" + n].g === "Unique"; }).length, ar = c.bn && c.bn.length > 4 ? c.bn[4] : null;
     html += '<tr class="cprow' + (c.name === cpSel ? ' sel' : '') + '"><td><button type="button" data-cpc="' + esc(c.name) + '">' + glyph(c.cls, true) + '<span>' + esc(c.name) + '</span></button></td>'
       + cell(num(cpOf(c)), 'cpv') + (r.need ? cell(num(r.need), 'need') : cell('✓', 'ok'))
-      + (!r.need ? cell('', '') : r.odd ? cell('?', 'mid', 'The official page shows almost no stigma levels for this combat power; probably read during a stigma reset') : r.sp.enough ? cell(num(r.sp.cost), '') : cell('over ' + r.sp.left, 'mid', 'Shards alone are not enough: all ' + r.sp.left + ' left give ' + num(r.sp.max) + ' CP'))
+      + (!r.need ? cell('', '') : r.odd ? cell('?', 'mid', 'The official page lists too few stigma levels for this combat power') : r.sp.enough ? cell(num(r.sp.cost), '') : cell('over ' + r.sp.left, 'mid', 'Shards alone are not enough: all ' + r.sp.left + ' left give ' + num(r.sp.max) + ' CP'))
       + '<td class="sts">' + r.st.map(function(x){ return '<b class="s' + (x.l >= 20 ? 4 : x.l >= 15 ? 3 : x.l >= 10 ? 2 : 1) + '" title="' + esc(x.n) + '">' + x.l + '</b>'; }).join("") + '</td>' + cell(r.sp.used, r.odd ? 'mid' : '')
       + cell(w(s.MainHand), wc(s.MainHand)) + cell(w(s.SubHand), wc(s.SubHand)) + cell(acc + '/5', acc ? '' : 'mid') + cell(c.dvPts || '–', c.dvPts >= CP_BOARD ? 'ok' : c.dvPts < 390 ? 'gap' : '') + cell(ar == null ? '–' : ar, ar == null ? '' : ar < 30 ? 'gap' : ar >= 90 ? 'ok' : '') + cell(gold + '/5', gold === 5 ? 'ok' : 'mid') + '</tr>';
   });
@@ -2577,7 +2577,7 @@ function renderCp(){
   }
   var sum = r.gaps.reduce(function(a, x){ return [a[0] + x.e[0], a[1] + x.e[1], a[2] + x.e[2]]; }, [0, 0, 0]);
   html += '<div class="cpdet" id="cpdet"><div class="sheet-h"><h2>' + esc(c.name) + '</h2><span class="when">' + num(cpOf(c)) + ' CP · ' + (r.need ? num(r.need) + ' to ' + k(cpT) : 'past ' + k(cpT)) + '</span></div><div class="cpcols"><div><h3>Stigmas <small>measured</small></h3>';
-  if (r.odd) html += '<p class="cpnote">The official page shows only ' + r.sp.used + ' shards on ' + esc(c.name) + ', far too few for ' + num(cpOf(c)) + ' CP. It was probably read during a stigma reset; relog and check again after the next hourly update.</p>';
+  if (r.odd) html += '<p class="cpnote">The official page shows only ' + r.sp.used + ' shards on ' + esc(c.name) + ', far too few for ' + num(cpOf(c)) + ' CP. The real levels must be higher, so no stigma steps are worked out here. Check them in game.</p>';
   else if (!sp.steps.length) html += '<p class="cpnote">All ' + CP_SHARDS + ' shards are in.</p>';
   else html += '<p class="cpnote">' + (!r.need ? 'Best next steps for the shards (' + sp.used + ' of ' + CP_SHARDS + ' invested):' : sp.enough ? '<b>' + sp.cost + ' shards</b> are enough on their own (' + sp.used + ' of ' + CP_SHARDS + ' invested):' : 'Shards alone fall short: all ' + sp.left + ' left give ' + num(sp.max) + ' CP.') + '</p><table class="dvtbl cpst"><tbody>'
     + sp.steps.map(function(x){ return '<tr><td><span class="si">' + (x.ic ? '<img alt="" src="' + esc(x.ic) + '">' : '') + esc(x.n || 'Another stigma') + '</span></td><td class="n">' + x.from + ' → <b>' + x.to + '</b></td><td class="n">' + x.cost + (x.cost > 1 ? ' shards' : ' shard') + '</td><td class="n cpv">+' + num(x.gain) + '</td></tr>'; }).join("") + '</tbody></table>';
